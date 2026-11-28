@@ -1,0 +1,70 @@
+/* BulaoJi UI extras (Tailwind CDN does the rest) */
+html { -webkit-tap-highlight-color: transparent; }
+body { font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+.app-shell { overscroll-behavior: contain; }
+input, select, textarea { font-size: 16px; } /* stops iOS zoom */
+
+.field { width: 100%; border-radius: 1rem; border: 1.5px solid #e2e8f0; background: #fff; padding: .85rem 1rem; font-weight: 600; color: #1e1b4b; outline: none; transition: border-color .15s, box-shadow .15s; }
+.field:focus { border-color: #1e1b4b; box-shadow: 0 0 0 4px rgba(250, 204, 21, .35); }
+.label { display: block; margin-bottom: .4rem; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 1rem; padding: .9rem 1.25rem; font-weight: 800; transition: transform .1s, background .15s, opacity .15s; }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .5; pointer-events: none; }
+.btn-primary { background: #facc15; color: #1e1b4b; box-shadow: 0 8px 20px -8px rgba(234, 179, 8, .7); }
+.btn-primary:hover { background: #fde047; }
+.btn-dark { background: #1e1b4b; color: #fff; }
+.btn-dark:hover { background: #2a2670; }
+.btn-light { background: #f1f5f9; color: #1e1b4b; }
+.btn-danger { background: #fff1f2; color: #e11d48; }
+.btn-green { background: #10b981; color: #fff; }
+.card { border-radius: 1.5rem; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(15, 23, 42, .12); }
+
+/* Admin tables */
+.tbl { width: 100%; font-size: .875rem; }
+.tbl th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: #64748b; padding: .6rem .75rem; background: #f8fafc; white-space: nowrap; }
+.tbl td { padding: .75rem; border-top: 1px solid #f1f5f9; vertical-align: top; }
+.tbl tr:hover td { background: #fcfcfd; }
+
+/* Bottom sheet over full screen map */
+.map-full { position: absolute; inset: 0; z-index: 0; }
+.sheet { position: relative; z-index: 10; border-radius: 1.75rem 1.75rem 0 0; background: #fff; box-shadow: 0 -10px 40px -10px rgba(15, 23, 42, .25); }
+.sheet-handle { width: 44px; height: 5px; border-radius: 99px; background: #e2e8f0; margin: 10px auto 4px; }
+
+/* Map markers */
+.bj-marker { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); font-size: 15px; }
+.bj-marker.tech { background: #facc15; color: #1e1b4b; }
+.bj-marker.me { background: #2563eb; color: #fff; }
+.bj-marker.small { width: 26px; height: 26px; font-size: 11px; border-width: 2px; }
+.bj-dot { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(37, 99, 235, .2); }
+
+/* Animations */
+@keyframes bjpulse { 0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, .55); } 70% { box-shadow: 0 0 0 26px rgba(250, 204, 21, 0); } 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); } }
+.bj-pulse { animation: bjpulse 1.6s infinite; }
+@keyframes bjshake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(14deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(8deg); } }
+.bj-shake { animation: bjshake 1s infinite; }
+@keyframes bjradar { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
+.bj-radar span { position: absolute; inset: 0; border-radius: 50%; border: 3px solid #facc15; animation: bjradar 2.2s infinite; }
+.bj-radar span:nth-child(2) { animation-delay: .7s; }
+.bj-radar span:nth-child(3) { animation-delay: 1.4s; }
+@keyframes bjin { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.bj-in { animation: bjin .25s ease-out; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* CMS content */
+.prose-bj h2 { font-size: 1.5rem; font-weight: 800; color: #1e1b4b; margin: 1.6rem 0 .6rem; }
+.prose-bj h3 { font-size: 1.2rem; font-weight: 800; color: #1e1b4b; margin: 1.3rem 0 .5rem; }
+.prose-bj p { margin: .7rem 0; line-height: 1.85; color: #334155; }
+.prose-bj ul { list-style: disc; padding-left: 1.4rem; margin: .7rem 0; color: #334155; }
+.prose-bj ol { list-style: decimal; padding-left: 1.4rem; margin: .7rem 0; color: #334155; }
+.prose-bj li { margin: .3rem 0; line-height: 1.7; }
+.prose-bj a { color: #2563eb; text-decoration: underline; }
+.prose-bj img { border-radius: 1rem; margin: 1rem 0; max-width: 100%; }
+.prose-bj blockquote { border-left: 4px solid #facc15; padding-left: 1rem; color: #475569; font-style: italic; }
+
+/* CMS live preview mode */
+.bj-preview [data-section] { position: relative; outline: 2px dashed transparent; outline-offset: -6px; transition: outline-color .15s; cursor: pointer; }
+.bj-preview [data-section]:hover { outline-color: #facc15; }
+.bj-preview [data-section]::after { content: "✎ Edit section"; position: absolute; top: 12px; right: 12px; z-index: 20; background: #1e1b4b; color: #facc15; font-size: 12px; font-weight: 800; padding: 6px 12px; border-radius: 99px; opacity: 0; transition: opacity .15s; }
+.bj-preview [data-section]:hover::after { opacity: 1; }
+.bj-preview a { pointer-events: none; }

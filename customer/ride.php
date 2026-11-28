@@ -1,0 +1,164 @@
+<?php
+require_once __DIR__ . '/../core/bootstrap.php';
+$me = require_role('customer');
+$b = booking_for(input_int('id'), $me);
+if (!$b) {
+    flash('error', 'Order nahi mila.');
+    redirect('customer/index.php');
+}
+if (!in_array($b['status'], ['searching', 'accepted', 'arrived', 'in_progress', 'completed', 'cancelled', 'expired'], true)) {
+    redirect('customer/order.php?id=' . $b['id']);
+}
+app_header('Order #' . $b['id'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
+?>
+<div class="relative h-[50dvh] min-h-[300px]">
+  <div id="map" class="map-full"></div>
+  <a href="<?= e(url('customer/index.php')) ?>" class="absolute left-4 top-[max(16px,env(safe-area-inset-top))] z-[5] grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-lg" aria-label="Home"><i class="fa-solid fa-house"></i></a>
+  <div id="radar" class="pointer-events-none absolute left-1/2 top-1/2 z-[4] hidden h-24 w-24 -translate-x-1/2 -translate-y-1/2 bj-radar"><span></span><span></span><span></span></div>
+  <div id="etaPill" class="absolute left-1/2 top-[max(16px,env(safe-area-inset-top))] z-[5] hidden -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-white shadow-lg"></div>
+</div>
+<div class="sheet -mt-6 min-h-[50dvh] px-5 pb-10">
+  <div class="sheet-handle"></div>
+  <div id="view" class="pt-2"><div class="py-10 text-center text-slate-400"><i class="fa-solid fa-spinner fa-spin text-2xl"></i></div></div>
+</div>
+
+<div id="counterModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-black/40">
+  <div class="w-full max-w-[480px] rounded-t-[2rem] bg-white p-6 bj-in">
+    <h3 class="text-lg font-extrabold text-ink">Apni qeemat bhejein</h3>
+    <p id="counterInfo" class="mt-1 text-sm text-slate-500"></p>
+    <div class="mt-4 flex items-baseline justify-center gap-1 text-ink"><span class="text-xl font-extrabold">Rs</span><input id="counterPrice" inputmode="numeric" class="w-36 border-b-2 border-brand-400 bg-transparent text-center text-4xl font-extrabold outline-none"></div>
+    <div class="mt-6 grid grid-cols-2 gap-3"><button type="button" class="btn btn-light" onclick="closeCounter()">Wapas</button><button type="button" id="counterSend" class="btn btn-primary">Bhejein</button></div>
+  </div>
+</div>
+<?php ob_start(); ?>
+<script>
+var RIDE_ID = <?= (int)$b['id'] ?>, counterOffer = null;
+function closeCounter() { var m = document.getElementById('counterModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+(function () {
+  var pickup = [<?= (float)$b['customer_lat'] ?>, <?= (float)$b['customer_lng'] ?>];
+  var map = BJ.map('map', pickup, 15), meMarker = L.marker(pickup, { icon: BJ.icon('me') }).addTo(map), techMarker = null;
+  var view = document.getElementById('view'), lastStatus = null, fitted = false, tracking = false, lastHtmlKey = '';
+  var phone = <?= json_encode($b['tech_phone'] ?? '') ?>;
+  var stars = function (r, n) { return '<span class="text-amber-500"><i class="fa-solid fa-star"></i></span> ' + (n ? Number(r).toFixed(1) + ' <span class="text-slate-400">(' + n + ')</span>' : '<span class="text-slate-400">Naya</span>'); };
+
+  function act(action, data) {
+    data = data || {}; data.action = action; data.booking_id = RIDE_ID;
+    return BJ.api('api/customer.php', data).then(function (r) { if (!r.ok) BJ.toast(r.error || 'Error', 'error'); load(); return r; });
+  }
+  window.rideAct = act;
+  window.openCounter = function (id, price) {
+    counterOffer = id;
+    document.getElementById('counterInfo').textContent = 'Technician ne ' + BJ.money(price) + ' kaha hai. Aap kitna dena chahte hain?';
+    document.getElementById('counterPrice').value = Math.max(0, Math.round(price * 0.85 / 10) * 10);
+    var m = document.getElementById('counterModal'); m.classList.remove('hidden'); m.classList.add('flex');
+  };
+  document.getElementById('counterSend').onclick = function () {
+    act('counter', { offer_id: counterOffer, price: document.getElementById('counterPrice').value }).then(function (r) { if (r.ok) { closeCounter(); BJ.toast(r.accepted ? 'Offer accept ho gaya!' : 'Aap ki qeemat bhej di gayi', 'ok'); } });
+  };
+  window.cancelRide = function () {
+    var reason = prompt('Cancel kyun kar rahe hain? (optional)');
+    if (reason === null) return;
+    act('cancel', { reason: reason });
+  };
+
+  function renderSearching(s) {
+    var offers = s.offers || [];
+    var h = '<div class="flex items-center justify-between"><div><h2 class="text-xl font-extrabold text-ink">' + (offers.length ? offers.length + ' offer aaye hain' : 'Technician dhoond rahe hain…') + '</h2>'
+      + '<p class="text-sm text-slate-500">' + (s.nearby ? s.nearby + ' technician qareeb online' : 'Request qareeb ke technicians ko bhej di') + '</p></div>'
+      + '<div class="text-right"><p class="text-xs font-bold uppercase text-slate-400">Aap ki qeemat</p><p class="text-2xl font-extrabold text-ink">' + BJ.money(s.price) + '</p></div></div>';
+    h += '<div class="mt-4 grid grid-cols-3 gap-2">' + [20, 50, 100].map(function (n) { return '<button class="btn btn-light !py-2.5 text-sm" onclick="rideAct(\'raise\',{price:' + (s.price + n) + '})">+ Rs ' + n + '</button>'; }).join('') + '</div>';
+    h += '<p class="mt-2 text-center text-xs text-slate-400">Qeemat barhane se jaldi technician milta hai</p>';
+    h += '<div class="mt-5 space-y-3">';
+    offers.forEach(function (o) {
+      var waiting = o.last_by === 'customer';
+      h += '<div class="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm bj-in">'
+        + '<div class="flex items-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-full bg-brand-100 text-lg font-extrabold text-ink">' + BJ.esc(o.tech_name.charAt(0)) + '</span>'
+        + '<div class="flex-1"><p class="font-extrabold text-ink">' + BJ.esc(o.tech_name) + '</p><p class="text-xs font-semibold text-slate-500">' + stars(o.rating, o.rating_count) + ' · ' + o.jobs + ' jobs</p></div>'
+        + '<div class="text-right"><p class="text-2xl font-extrabold text-ink">' + BJ.money(o.price) + '</p><p class="text-xs font-bold text-slate-500">' + (o.km !== null ? o.km + ' km · ' + o.eta + ' min' : '') + '</p></div></div>';
+      if (waiting) {
+        h += '<div class="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800"><i class="fa-solid fa-hourglass-half mr-1"></i> Aap ne ' + BJ.money(o.counter) + ' offer kiya. Jawab ka intezar…</div>';
+      } else {
+        h += '<div class="mt-3 grid grid-cols-[auto_1fr_1.4fr] gap-2"><button class="btn btn-danger !px-4" onclick="rideAct(\'reject\',{offer_id:' + o.id + '})" aria-label="Reject"><i class="fa-solid fa-xmark"></i></button>'
+          + '<button class="btn btn-light" onclick="openCounter(' + o.id + ',' + o.price + ')">Counter</button>'
+          + '<button class="btn btn-green" onclick="rideAct(\'accept\',{offer_id:' + o.id + '})">Accept</button></div>';
+      }
+      h += '</div>';
+    });
+    h += '</div><button class="mt-6 w-full py-3 text-sm font-bold text-rose-600" onclick="cancelRide()">Request cancel karein</button>';
+    return h;
+  }
+  function renderActive(s) {
+    var t = s.tech || {}, titles = { accepted: 'Technician aa raha hai', arrived: 'Technician pohanch gaya!', in_progress: 'Kaam jari hai' };
+    var sub = s.status === 'accepted' ? (t.eta ? 'Taqreeban ' + t.eta + ' minute mein (' + t.km + ' km)' : 'Location load ho rahi hai…') : (s.status === 'arrived' ? 'Bahar ja kar technician se milein' : 'Kaam mukammal hone par order khatam hoga');
+    var h = '<h2 class="text-xl font-extrabold text-ink">' + titles[s.status] + '</h2><p class="text-sm text-slate-500">' + sub + '</p>';
+    h += '<ol class="mt-4 grid grid-cols-3 gap-2">' + ['accepted', 'arrived', 'in_progress'].map(function (st, i) {
+      var idx = ['accepted', 'arrived', 'in_progress'].indexOf(s.status);
+      return '<li class="h-1.5 rounded-full ' + (i <= idx ? 'bg-brand-400' : 'bg-slate-200') + '"></li>';
+    }).join('') + '</ol>';
+    h += '<div class="mt-5 flex items-center gap-3 rounded-3xl bg-slate-50 p-4"><span class="grid h-14 w-14 place-items-center rounded-full bg-brand-400 text-xl font-extrabold text-ink">' + BJ.esc((t.name || '?').charAt(0)) + '</span>'
+      + '<div class="flex-1"><p class="text-lg font-extrabold text-ink">' + BJ.esc(t.name || '') + '</p><p class="text-xs font-semibold text-slate-500">' + stars(t.rating, t.rating_count) + '</p></div>'
+      + '<div class="text-right"><p class="text-xs font-bold uppercase text-slate-400">Tay shuda</p><p class="text-xl font-extrabold text-ink">' + BJ.money(s.final_price) + '</p></div></div>';
+    h += '<div class="mt-4 grid grid-cols-3 gap-3">'
+      + '<a href="' + BJ.url('chat.php?booking=' + RIDE_ID) + '" class="btn btn-light relative flex-col !gap-1 !py-3 text-xs"><i class="fa-solid fa-message text-lg"></i>Chat' + (s.unread_chat ? '<span class="absolute right-3 top-2 rounded-full bg-rose-500 px-1.5 text-[10px] text-white">' + s.unread_chat + '</span>' : '') + '</a>'
+      + '<a href="' + BJ.url('call.php?booking=' + RIDE_ID) + '" class="btn btn-green flex-col !gap-1 !py-3 text-xs"><i class="fa-solid fa-phone text-lg"></i>App call</a>'
+      + '<a href="tel:' + BJ.esc(phone) + '" class="btn btn-light flex-col !gap-1 !py-3 text-xs"><i class="fa-solid fa-mobile-screen text-lg"></i>Phone</a></div>';
+    if (s.status !== 'in_progress') h += '<button class="mt-5 w-full py-3 text-sm font-bold text-rose-600" onclick="cancelRide()">Order cancel karein</button>';
+    h += '<p class="mt-2 text-center text-xs text-slate-400"><i class="fa-solid fa-shield-halved"></i> Payment kaam ke baad technician ko cash/JazzCash mein dein</p>';
+    return h;
+  }
+  function renderDone(s) {
+    if (s.status === 'completed') {
+      var h = '<div class="py-4 text-center"><div class="mx-auto grid h-20 w-20 place-items-center rounded-full bg-emerald-100 text-4xl text-emerald-600"><i class="fa-solid fa-check"></i></div>'
+        + '<h2 class="mt-4 text-2xl font-extrabold text-ink">Order mukammal!</h2><p class="text-slate-500">Technician ko <b>' + BJ.money(s.final_price) + '</b> ada karein.</p></div>';
+      if (!s.rated) {
+        h += '<div class="rounded-3xl bg-slate-50 p-5 text-center"><p class="font-extrabold text-ink">Technician ko rating dein</p><div id="stars" class="mt-3 flex justify-center gap-2 text-4xl text-slate-300">'
+          + [1, 2, 3, 4, 5].map(function (n) { return '<button data-n="' + n + '" aria-label="' + n + ' star"><i class="fa-solid fa-star"></i></button>'; }).join('') + '</div>'
+          + '<textarea id="rateComment" class="field mt-4" rows="2" placeholder="Kuch likhein (optional)"></textarea><button id="rateBtn" class="btn btn-primary mt-3 w-full">Rating bhejein</button></div>';
+      } else {
+        h += '<p class="rounded-2xl bg-emerald-50 p-4 text-center text-sm font-bold text-emerald-700">Rating ka shukriya! 💛</p>';
+      }
+      h += '<p class="mt-4 text-center text-xs text-slate-400"><i class="fa-solid fa-lock"></i> Chat band ho gayi. Ye order History mein chala gaya.</p>';
+      h += '<a href="' + BJ.url('customer/index.php') + '" class="btn btn-dark mt-4 w-full">Home</a>';
+      return h;
+    }
+    return '<div class="py-6 text-center"><div class="mx-auto grid h-20 w-20 place-items-center rounded-full bg-slate-100 text-4xl text-slate-400"><i class="fa-solid fa-ban"></i></div>'
+      + '<h2 class="mt-4 text-xl font-extrabold text-ink">' + BJ.esc(s.status_label) + '</h2><p class="text-slate-500">' + (s.status === 'expired' ? 'Qeemat thori barha kar dobara try karein.' : 'Ye order cancel ho gaya.') + '</p>'
+      + '<a href="' + BJ.url('customer/request.php') + '" class="btn btn-primary mt-6 w-full">Nayi request</a><a href="' + BJ.url('customer/index.php') + '" class="btn btn-light mt-3 w-full">Home</a></div>';
+  }
+  function bindStars() {
+    var box = document.getElementById('stars'); if (!box) return; var val = 5;
+    var paint = function (n) { box.querySelectorAll('button').forEach(function (b) { b.className = Number(b.dataset.n) <= n ? 'text-amber-400' : 'text-slate-300'; }); };
+    paint(5);
+    box.querySelectorAll('button').forEach(function (b) { b.onclick = function () { val = Number(b.dataset.n); paint(val); }; });
+    document.getElementById('rateBtn').onclick = function () { act('rate', { rating: val, comment: document.getElementById('rateComment').value }).then(function (r) { if (r.ok) BJ.toast('Shukriya!', 'ok'); }); };
+  }
+
+  function load() {
+    BJ.api('api/customer.php?action=state&booking_id=' + RIDE_ID).then(function (r) {
+      if (!r.ok) return;
+      var s = r.state;
+      if (lastStatus && lastStatus !== s.status) { BJ.ding(); fitted = false; }
+      lastStatus = s.status;
+      document.getElementById('radar').classList.toggle('hidden', s.status !== 'searching');
+      var pill = document.getElementById('etaPill');
+      if (s.tech && s.tech.eta && s.status === 'accepted') { pill.textContent = s.tech.eta + ' min · ' + s.tech.km + ' km'; pill.classList.remove('hidden'); } else pill.classList.add('hidden');
+
+      if (s.tech && s.tech.lat !== null) {
+        var tl = [s.tech.lat, s.tech.lng];
+        if (techMarker) techMarker.setLatLng(tl); else techMarker = L.marker(tl, { icon: BJ.icon('tech') }).addTo(map);
+        if (!fitted) { map.fitBounds(L.latLngBounds([tl, meMarker.getLatLng()]).pad(0.35)); fitted = true; }
+      } else if (techMarker) { map.removeLayer(techMarker); techMarker = null; }
+      if (['searching', 'accepted', 'arrived', 'in_progress'].indexOf(s.status) !== -1 && !tracking) {
+        tracking = true; BJ.startTracking(RIDE_ID, function (p) { meMarker.setLatLng([p.lat, p.lng]); });
+      }
+      var html = s.status === 'searching' ? renderSearching(s) : (s.closed ? renderDone(s) : renderActive(s));
+      var key = html;
+      if (key !== lastHtmlKey) { view.innerHTML = html; lastHtmlKey = key; bindStars(); }
+      if (s.closed) { BJ.stopTracking(); clearInterval(timer); }
+    });
+  }
+  var timer = setInterval(function () { if (!document.hidden) load(); }, 3000);
+  load();
+})();
+</script>
+<?php app_footer('home', ['no_nav' => true, 'scripts' => ob_get_clean()]); ?>
