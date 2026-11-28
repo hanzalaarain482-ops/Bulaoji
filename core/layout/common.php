@@ -177,6 +177,7 @@ function public_footer(): void
         <li><a class="hover:text-brand-400" href="<?= e(url('technician/register.php')) ?>">Technician banein</a></li>
         <li><a class="hover:text-brand-400" href="<?= e(url('donate.php')) ?>">Donate</a></li>
         <?php foreach ($pages as $p): ?><li><a class="hover:text-brand-400" href="<?= e(url('page.php?slug=' . urlencode($p['slug']))) ?>"><?= e($p['title']) ?></a></li><?php endforeach; ?>
+        <li><a class="hover:text-brand-400" href="<?= e(url('delete-account.php')) ?>">Account delete karein</a></li>
       </ul>
     </div>
     <div>

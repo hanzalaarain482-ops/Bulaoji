@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 define('BJ_ROOT', dirname(__DIR__));
 define('BJ_CORE', __DIR__);
-define('BJ_SCHEMA_VERSION', 12);
+define('BJ_SCHEMA_VERSION', 13);
 
 // ---------------------------------------------------------------- config
 $bjDefaults = require BJ_CORE . '/config.example.php';
@@ -342,10 +342,18 @@ function require_role($roles): array
     }
     if ($me['type'] === 'customer') {
         $u = q_one('SELECT status FROM users WHERE id = ?', [$me['id']]);
-        if (!$u || $u['status'] === 'blocked') {
+        if (!$u || $u['status'] === 'deleted') {
+            session_destroy();
+            redirect('login.php');
+        }
+        if ($u['status'] === 'blocked') {
             session_destroy();
             exit('Your account is blocked. Please contact support.');
         }
+    }
+    if ($me['type'] === 'technician' && q_val('SELECT status FROM technicians WHERE id = ?', [$me['id']]) === 'deleted') {
+        session_destroy();
+        redirect('login.php');
     }
     if ($me['type'] === 'admin') {
         $u = q_one("SELECT status FROM users WHERE id = ? AND role = 'admin'", [$me['id']]);
@@ -394,6 +402,15 @@ function api_auth($roles): array
     if (!in_array($me['type'], (array)$roles, true)) {
         json_fail('Not allowed.', 403);
     }
+    if (in_array($me['type'], ['customer', 'technician'], true)) {
+        $st = $me['type'] === 'technician'
+            ? q_val('SELECT status FROM technicians WHERE id = ?', [$me['id']])
+            : q_val('SELECT status FROM users WHERE id = ?', [$me['id']]);
+        if ($st === null || $st === false || $st === 'deleted') {
+            session_destroy();
+            json_fail('Please log in again.', 401);
+        }
+    }
     if (is_post() && !csrf_ok()) {
         json_fail('Session expired. Refresh the page.', 419);
     }
@@ -411,6 +428,7 @@ require_once BJ_CORE . '/fare.php';
 require_once BJ_CORE . '/upload.php';
 require_once BJ_CORE . '/booking.php';
 require_once BJ_CORE . '/auth-helpers.php';
+require_once BJ_CORE . '/account-delete.php';
 require_once BJ_CORE . '/layout/common.php';
 require_once BJ_CORE . '/home-render.php';
 

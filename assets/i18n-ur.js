@@ -81,6 +81,7 @@
     'Support / complaint': 'سپورٹ / شکایت', 'Monthly plans': 'ماہانہ پلان', 'Abhi aap ka commission': 'ابھی آپ کا کمیشن',
     'Koi plan nahi (normal commission)': 'کوئی پلان نہیں (عام کمیشن)', 'Mere orders': 'میرے آرڈرز', 'Kul kamai': 'کل کمائی', 'Is hafte': 'اس ہفتے',
     'Cash mein plan lena ho to support se rabta karein, admin aap ko plan de dega.': 'نقد میں پلان لینا ہو تو سپورٹ سے رابطہ کریں، ایڈمن آپ کو پلان دے دے گا۔',
+    'Account delete karein': 'اکاؤنٹ ڈیلیٹ کریں', 'Delete request bhejein': 'ڈیلیٹ کی درخواست بھیجیں', 'Haan, mera account delete kar dein': 'ہاں، میرا اکاؤنٹ ڈیلیٹ کر دیں', 'Apna password likhein': 'اپنا پاس ورڈ لکھیں',
     'Upcoming': 'آنے والے', 'Withdraw': 'رقم نکلوائیں', 'Withdraw request': 'رقم نکلوانے کی درخواست',
 
     // public / auth
