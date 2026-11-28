@@ -24,7 +24,7 @@ function finance_record_commission(int $bookingId): void
         return;
     }
     $price = (float)($b['final_price'] ?? $b['customer_price']);
-    $commission = round($price * commission_percent() / 100, 2);
+    $commission = round($price * tech_commission_percent((int)$b['technician_id']) / 100, 2);
     q('UPDATE bookings SET commission = ? WHERE id = ?', [$commission, $bookingId]);
     if ($commission > 0) {
         q("INSERT IGNORE INTO fee_ledger (technician_id, booking_id, type, amount, ledger_date, note) VALUES (?, ?, 'commission', ?, ?, ?)", [
@@ -32,6 +32,13 @@ function finance_record_commission(int $bookingId): void
         ]);
     }
     q('UPDATE technicians SET total_earnings = total_earnings + ? WHERE id = ?', [$price, $b['technician_id']]);
+    try {
+        booking_settle($bookingId);
+        tech_refresh_level((int)$b['technician_id']);
+        referral_after_completion(q_one('SELECT * FROM bookings WHERE id = ?', [$bookingId]));
+    } catch (Throwable $e) {
+        error_log('BulaoJi settle failed for #' . $bookingId . ': ' . $e->getMessage());
+    }
 }
 
 /** Total the technician owes right now (commission - approved payments - waivers). */
@@ -82,12 +89,14 @@ function finance_run(): array
     }
     // close requests nobody accepted
     $expiry = max(5, (int)setting('request_expiry_minutes', 30));
-    $expired = q("SELECT id, customer_id FROM bookings WHERE status = 'searching' AND created_at < (NOW() - INTERVAL $expiry MINUTE)")->fetchAll();
+    $expired = q("SELECT id, customer_id FROM bookings WHERE status = 'searching' AND COALESCE(expires_at, created_at + INTERVAL $expiry MINUTE) < NOW()")->fetchAll();
     foreach ($expired as $b) {
         q("UPDATE bookings SET status = 'expired', chat_locked = 1 WHERE id = ? AND status = 'searching'", [$b['id']]);
         q("UPDATE booking_offers SET status = 'expired' WHERE booking_id = ? AND status IN ('pending','countered')", [$b['id']]);
+        booking_refund_to_wallet((int)$b['id']);
         notify('customer', (int)$b['customer_id'], 'Request expire ho gayi', 'Koi technician nahi mila. Qeemat barha kar dobara try karein.', 'customer/request.php', 'booking');
     }
+    schedule_run();
     // mark stale technicians offline and end ringing calls
     q("UPDATE technicians SET is_online = 0 WHERE is_online = 1 AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL 30 MINUTE)");
     q("UPDATE calls SET status = 'missed' WHERE status = 'ringing' AND created_at < NOW() - INTERVAL 1 MINUTE");
@@ -97,6 +106,15 @@ function finance_run(): array
 
 function finance_maybe_run(): void
 {
+    // scheduled orders need a finer clock than the fee check
+    if (time() - (int)setting('last_schedule_run', 0) >= 60) {
+        try {
+            set_setting('last_schedule_run', (string)time());
+            schedule_run();
+        } catch (Throwable $e) {
+            error_log('BulaoJi schedule run failed: ' . $e->getMessage());
+        }
+    }
     $last = (int)setting('last_fee_run', 0);
     if (time() - $last < 600) {
         return;

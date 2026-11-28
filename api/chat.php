@@ -26,6 +26,7 @@ if (is_post()) {
     if ($msg === '' || mb_strlen($msg) > 1000) {
         json_fail('Message 1 se 1000 characters ka ho.');
     }
+    $msg = mask_text_numbers($msg);
     [$toType, $toId] = $me['type'] === 'customer' ? ['technician', $techId] : ['customer', $custId];
     q('INSERT INTO chat (booking_id, sender_type, sender_id, receiver_type, receiver_id, message) VALUES (?, ?, ?, ?, ?, ?)', [
         $b['id'], $me['type'], $me['id'], $toType, $toId, $msg,

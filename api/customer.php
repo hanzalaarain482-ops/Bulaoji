@@ -27,8 +27,13 @@ try {
         $id = booking_create($me['id'], [
             'category_id' => input_int('category_id'), 'lat' => $lat, 'lng' => $lng, 'problem' => $problem,
             'address' => $address, 'price' => input_int('price'), 'image' => $image,
+            'scheduled_at' => input('when') === 'later' ? input('scheduled_at') : '', 'promo' => input('promo'),
         ]);
         json_out(['ok' => true, 'id' => $id, 'redirect' => url('customer/ride.php?id=' . $id)]);
+    }
+    if ($action === 'promo') {
+        $r = promo_check(input('code'), $me['id'], (float)input_int('price'), input_int('category_id'));
+        json_out($r['ok'] ? ['ok' => true, 'discount' => $r['discount'], 'label' => $r['label'], 'code' => $r['promo']['code']] : ['ok' => false, 'error' => $r['error']]);
     }
 
     $b = booking_for(input_int('booking_id'), $me);
@@ -91,6 +96,10 @@ try {
         case 'cancel':
             booking_set_status($b, 'cancelled', $me, mb_substr(input('reason'), 0, 200));
             json_out(['ok' => true]);
+
+        case 'pay_wallet':
+            $used = booking_pay_from_wallet($b, $me['id']);
+            json_out(['ok' => true, 'used' => $used]);
 
         case 'rate':
             booking_rate($b, input_int('rating', 5), input('comment'));

@@ -9,10 +9,21 @@ const BJ_ONLINE_WINDOW_MIN = 10; // technician counts as online if the app pinge
 
 function nearby_technicians(int $categoryId, float $lat, float $lng, ?float $radiusKm = null, int $limit = 30): array
 {
+    if (bj_testing_mode()) {
+        // Testing mode: every online technician gets every request (any city, any service)
+        return q("SELECT t.id, t.name, t.rating, t.rating_count, t.level, t.current_lat, t.current_lng,
+                       (6371 * ACOS(LEAST(1, COS(RADIANS(:lat1)) * COS(RADIANS(t.current_lat)) * COS(RADIANS(t.current_lng) - RADIANS(:lng1))
+                        + SIN(RADIANS(:lat2)) * SIN(RADIANS(t.current_lat))))) AS distance
+                FROM technicians t
+                WHERE t.status = 'approved' AND t.fee_suspended = 0 AND t.is_online = 1 AND t.current_lat IS NOT NULL
+                  AND t.last_seen_at >= (NOW() - INTERVAL " . BJ_ONLINE_WINDOW_MIN . " MINUTE)
+                  AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.technician_id = t.id AND b.status IN ('accepted','arrived','in_progress'))
+                ORDER BY distance ASC LIMIT " . (int)$limit, ['lat1' => $lat, 'lng1' => $lng, 'lat2' => $lat])->fetchAll();
+    }
     $radiusKm = $radiusKm ?? (float)setting('search_radius_km', 15);
     $latDelta = $radiusKm / 111.0;
     $lngDelta = $radiusKm / max(0.01, 111.0 * cos(deg2rad($lat)));
-    $sql = "SELECT t.id, t.name, t.rating, t.rating_count, t.current_lat, t.current_lng,
+    $sql = "SELECT t.id, t.name, t.rating, t.rating_count, t.level, t.current_lat, t.current_lng,
                    (6371 * ACOS(LEAST(1, COS(RADIANS(:lat1)) * COS(RADIANS(t.current_lat)) * COS(RADIANS(t.current_lng) - RADIANS(:lng1))
                     + SIN(RADIANS(:lat2)) * SIN(RADIANS(t.current_lat))))) AS distance
             FROM technicians t
@@ -50,11 +61,19 @@ function fare_estimate(int $categoryId, float $lat, float $lng): array
     }
     $techs = nearby_technicians($categoryId, $lat, $lng);
     $nearestKm = $techs ? (float)$techs[0]['distance'] : 3.0; // assume 3 km when nobody is online yet
-    $suggested = fare_for_distance($category, $nearestKm);
+    if (bj_testing_mode()) {
+        $nearestKm = min($nearestKm, 3.0); // testing: technician may be in another city, keep the fare normal
+    }
+    $base = fare_for_distance($category, $nearestKm);
+    [$surge, $surgeLabel] = surge_now($lat, $lng);
+    $suggested = fare_round($base * $surge);
     $minPercent = max(10, min(100, (int)setting('min_offer_percent', 70)));
     return [
         'ok' => true,
         'suggested' => $suggested,
+        'base_suggested' => $base,
+        'surge' => $surge,
+        'surge_label' => $surgeLabel,
         'min_allowed' => fare_round($suggested * $minPercent / 100),
         'nearest_km' => round($nearestKm, 1),
         'eta_min' => eta_minutes($nearestKm),
@@ -76,6 +95,7 @@ function booking_status_label(string $status): array
 {
     $map = [
         'searching' => ['Technician dhoond rahe hain', 'bg-amber-100 text-amber-800'],
+        'booked' => ['Scheduled (confirm)', 'bg-sky-100 text-sky-800'],
         'pending' => ['Pending', 'bg-amber-100 text-amber-800'],
         'accepted' => ['Technician aa raha hai', 'bg-blue-100 text-blue-800'],
         'arrived' => ['Technician pohanch gaya', 'bg-indigo-100 text-indigo-800'],

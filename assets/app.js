@@ -169,6 +169,63 @@
       .catch(function () { return ''; });
   };
 
+
+  // ------------------------------------------------------------ Route line (Google / OSRM encoded polyline)
+  BJ.decodePolyline = function (str) {
+    var index = 0, lat = 0, lng = 0, out = [];
+    while (index < str.length) {
+      var b, shift = 0, result = 0;
+      do { b = str.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+      shift = 0; result = 0;
+      do { b = str.charCodeAt(index++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+      lng += (result & 1) ? ~(result >> 1) : (result >> 1);
+      out.push([lat / 1e5, lng / 1e5]);
+    }
+    return out;
+  };
+  BJ.drawRoute = function (map, layer, encoded, fallbackPts) {
+    var pts = encoded ? BJ.decodePolyline(encoded) : fallbackPts;
+    if (!pts || pts.length < 2) { return layer; }
+    if (layer) { layer.setLatLngs(pts); layer.setStyle({ dashArray: encoded ? null : '8 8' }); return layer; }
+    return L.polyline(pts, { color: '#1e1b4b', weight: 5, opacity: 0.85, dashArray: encoded ? null : '8 8' }).addTo(map);
+  };
+
+  // ------------------------------------------------------------ SOS
+  BJ.sos = function (bookingId) {
+    var box = document.getElementById('bj-sos');
+    if (!box) { return; }
+    box.classList.remove('hidden'); box.classList.add('flex');
+    var st = document.getElementById('bj-sos-status');
+    st.textContent = 'Admin ko bata rahe hain…';
+    var send = function (p) {
+      BJ.api('api/sos.php', { booking_id: bookingId || '', lat: p ? p.lat : '', lng: p ? p.lng : '' }).then(function (r) {
+        if (!r.ok) { st.textContent = r.error || 'Error'; return; }
+        st.textContent = 'BulaoJi team ko aap ki location bhej di gayi. Neeche se family ko bhi bhejein.';
+        document.getElementById('bj-sos-call').href = 'tel:' + r.helpline;
+        document.getElementById('bj-sos-call-label').textContent = r.helpline;
+        document.getElementById('bj-sos-wa').href = r.whatsapp;
+        document.getElementById('bj-sos-sms').href = r.sms;
+        if (r.support) { document.getElementById('bj-sos-support').href = 'tel:' + r.support; }
+      });
+    };
+    BJ.locateOnce().then(send).catch(function () { send(BJ.position); });
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  };
+  BJ.closeSos = function () { var b = document.getElementById('bj-sos'); b.classList.add('hidden'); b.classList.remove('flex'); };
+
+  // ------------------------------------------------------------ Masked call (Twilio bridge)
+  BJ.maskedCall = function (bookingId) {
+    BJ.api('api/masked-call.php', { booking_id: bookingId }).then(function (r) { BJ.toast(r.ok ? r.message : (r.error || 'Error'), r.ok ? 'ok' : 'error'); });
+  };
+
+  // ------------------------------------------------------------ Photo upload helper (before / after)
+  BJ.upload = function (path, file, extra) {
+    var fd = new FormData(); fd.append('photo', file);
+    Object.keys(extra || {}).forEach(function (k) { fd.append(k, extra[k]); });
+    return BJ.api(path, fd);
+  };
+
   // ------------------------------------------------------------ Firebase push (optional)
   BJ.initPush = function () {
     if (!CFG.fcm || !CFG.role || !('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') { return; }

@@ -7,7 +7,7 @@ if (!$b) {
     flash('error', 'Order nahi mila.');
     redirect('customer/history.php');
 }
-if (in_array($b['status'], ['searching', 'accepted', 'arrived', 'in_progress'], true)) {
+if (in_array($b['status'], ['searching', 'booked', 'accepted', 'arrived', 'in_progress'], true)) {
     redirect('customer/ride.php?id=' . $b['id']);
 }
 $review = q_one('SELECT * FROM reviews WHERE booking_id = ?', [$b['id']]);
@@ -36,6 +36,26 @@ app_header('Order #' . $b['id'], ['back' => 'customer/history.php']);
   </ol>
   <?php if ($b['cancel_reason']): ?><p class="mt-3 text-sm text-slate-500">Wajah: <?= e($b['cancel_reason']) ?></p><?php endif; ?>
 </div>
+<?php $ph = booking_photos((int)$b['id']); if ($ph['before'] || $ph['after']): ?>
+<div class="card mt-4 p-5">
+  <h3 class="font-extrabold text-ink">Kaam ki photos</h3>
+  <?php foreach (['before' => 'Kaam se pehle', 'after' => 'Kaam ke baad'] as $k => $label): if (!$ph[$k]) continue; ?>
+    <p class="mt-3 text-xs font-bold uppercase text-slate-400"><?= e($label) ?></p>
+    <div class="mt-1 flex gap-2 overflow-x-auto"><?php foreach ($ph[$k] as $p): ?><a href="<?= e(upload_url($p['file_path'])) ?>" target="_blank"><img src="<?= e(upload_url($p['file_path'])) ?>" class="h-24 w-24 flex-none rounded-xl object-cover" alt=""></a><?php endforeach; ?></div>
+  <?php endforeach; ?>
+</div>
+<?php endif; ?>
+<?php if ((float)$b['discount'] > 0 || (float)$b['wallet_used'] > 0 || (float)$b['online_paid'] > 0): ?>
+<div class="card mt-4 p-5 text-sm">
+  <h3 class="font-extrabold text-ink">Payment</h3>
+  <div class="mt-2 space-y-1">
+    <?php if ((float)$b['discount'] > 0): ?><div class="flex justify-between"><span>Promo discount</span><b class="text-emerald-600">-<?= money($b['discount']) ?></b></div><?php endif; ?>
+    <?php if ((float)$b['wallet_used'] > 0): ?><div class="flex justify-between"><span>Wallet</span><b><?= money($b['wallet_used']) ?></b></div><?php endif; ?>
+    <?php if ((float)$b['online_paid'] > 0): ?><div class="flex justify-between"><span>Online</span><b><?= money($b['online_paid']) ?></b></div><?php endif; ?>
+    <div class="flex justify-between border-t border-slate-100 pt-1"><span>Cash</span><b><?= money(booking_cash_due($b)) ?></b></div>
+  </div>
+</div>
+<?php endif; ?>
 <?php if ($review): ?>
   <div class="card mt-4 p-5"><h3 class="font-extrabold text-ink">Aap ki rating</h3><p class="mt-2 text-2xl text-amber-400"><?= str_repeat('★', (int)$review['rating']) ?><span class="text-slate-200"><?= str_repeat('★', 5 - (int)$review['rating']) ?></span></p><?php if ($review['comment']): ?><p class="mt-1 text-sm text-slate-600"><?= e($review['comment']) ?></p><?php endif; ?></div>
 <?php elseif ($b['status'] === 'completed'): ?>

@@ -6,7 +6,8 @@ if ($me = auth()) {
 }
 $cats = q("SELECT id, name FROM categories WHERE status = 'active' ORDER BY sort_order, name")->fetchAll();
 $errors = [];
-$v = ['name' => '', 'phone' => '', 'email' => '', 'cnic' => '', 'city' => '', 'experience' => '', 'category_id' => 0];
+$v = ['name' => '', 'phone' => '', 'email' => '', 'cnic' => '', 'city' => '', 'experience' => '', 'category_id' => 0, 'ref' => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', input('ref')))];
+$needOtp = setting('otp_signup_required', '0') === '1' && otp_channels('signup:technician');
 if (is_post()) {
     csrf_check();
     foreach (['name', 'email', 'cnic', 'city', 'experience'] as $k) {
@@ -25,6 +26,9 @@ if (is_post()) {
     if ($p = password_problem($password)) $errors[] = $p;
     if (!$errors && q_val('SELECT id FROM technicians WHERE phone = ?', [$v['phone']])) $errors[] = 'Ye number pehle se registered hai. Login karein.';
     if (!$errors && q_val('SELECT id FROM technicians WHERE cnic = ?', [$v['cnic']])) $errors[] = 'Is CNIC se pehle hi account bana hua hai.';
+    $refBy = $v['ref'] !== '' ? referral_lookup('technicians', $v['ref']) : null;
+    if (!$errors && $v['ref'] !== '' && !$refBy) $errors[] = 'Referral code sahi nahi (khaali chhor sakte hain).';
+    if (!$errors && $needOtp && !otp_verify($v['phone'], 'signup:technician', input('otp'))) $errors[] = 'Phone ka code ghalat hai.';
     foreach (['cnic_front' => 'CNIC front', 'cnic_back' => 'CNIC back', 'selfie' => 'Selfie'] as $f => $label) {
         if (empty($_FILES[$f]['name'])) {
             $errors[] = $label . ' ki photo zaroori hai.';
@@ -50,6 +54,8 @@ if (is_post()) {
                 $v['name'], $v['phone'], $v['email'], password_hash($password, PASSWORD_DEFAULT), $v['category_id'], $v['cnic'], $v['city'], $v['experience'],
             ]);
             $tid = (int)db()->lastInsertId();
+            q('UPDATE technicians SET referred_by = ? WHERE id = ?', [$refBy, $tid]);
+            ensure_referral_code('technician', $tid);
             foreach ($saved as $type => $path) {
                 q('INSERT INTO technician_documents (technician_id, doc_type, file_path) VALUES (?, ?, ?)', [$tid, $type, $path]);
             }
@@ -78,6 +84,12 @@ bj_head('Technician registration');
       <div><label class="label">Mobile number</label><input class="field" name="phone" inputmode="tel" placeholder="03XXXXXXXXX" value="<?= e($v['phone']) ?>" required></div>
       <div><label class="label">Email</label><input class="field" type="email" name="email" value="<?= e($v['email']) ?>" placeholder="verification email yahan aayegi" required></div>
       <div><label class="label">Password</label><input class="field" type="password" name="password" minlength="6" required></div>
+      <?php if ($needOtp): ?>
+      <div><label class="label">Phone verify code</label><div class="flex gap-2"><input class="field text-center tracking-[.4em]" name="otp" inputmode="numeric" maxlength="6" required><button type="button" id="otpSend" class="btn btn-dark whitespace-nowrap !px-4">Code bhejein</button></div><p id="otpMsg" class="mt-1 text-xs font-bold text-slate-500"></p></div>
+      <?php endif; ?>
+      <?php if (setting('referral_enabled', '1') === '1'): ?>
+      <div><label class="label">Referral code (optional)</label><input class="field uppercase" name="ref" value="<?= e($v['ref']) ?>" maxlength="20" placeholder="Dost technician ka code"></div>
+      <?php endif; ?>
     </div>
     <div class="card space-y-4 p-5">
       <p class="font-extrabold text-ink"><span class="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-brand-400 text-xs">2</span>Kaam</p>
@@ -106,4 +118,16 @@ bj_head('Technician registration');
     <p class="text-center text-xs text-slate-400">Approve hone ke baad har mukammal order par <?= e(setting('commission_percent', 10)) ?>% platform fee rozana raat ada karni hogi.</p>
   </form>
 </div>
+<?php if ($needOtp): ?>
+<script>
+document.getElementById('otpSend').onclick = function () {
+  var b = this, m = document.getElementById('otpMsg'), fd = new FormData();
+  fd.append('action', 'send'); fd.append('purpose', 'signup'); fd.append('as', 'technician'); fd.append('phone', document.querySelector('input[name=phone]').value);
+  b.disabled = true;
+  fetch(<?= json_encode(url('api/otp.php')) ?>, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-CSRF-Token': <?= json_encode(csrf_token()) ?> } })
+    .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Internet check karein.' }; })
+    .then(function (r) { b.disabled = false; m.className = 'mt-1 text-xs font-bold ' + (r.ok ? 'text-emerald-600' : 'text-rose-600'); m.textContent = r.ok ? r.message + (r.test_code ? ' ' + r.test_code : '') : r.error; });
+};
+</script>
+<?php endif; ?>
 </body></html>

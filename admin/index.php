@@ -1,6 +1,18 @@
 <?php
 require_once __DIR__ . '/../core/bootstrap.php';
 $me = require_role('admin');
+$isSuper = (int)q_val("SELECT MIN(id) FROM users WHERE role = 'admin'") === $me['id'];
+if (is_post()) {
+    csrf_check();
+    if (input('action') === 'mode' && $isSuper) {
+        set_setting('app_mode', input('mode') === 'testing' ? 'testing' : 'live');
+        flash('ok', input('mode') === 'testing' ? 'Testing mode ON: har request har online technician ko jayegi.' : 'Live mode ON: request sirf qareeb ke technicians ko.');
+    } elseif (input('action') === 'rain') {
+        set_setting('surge_rain_on', setting('surge_rain_on', '0') === '1' ? '0' : '1');
+        flash('ok', setting('surge_rain_on') === '1' ? 'Barish mode ON (' . setting('surge_rain_multiplier', 1.5) . 'x).' : 'Barish mode OFF.');
+    }
+    redirect('admin/index.php');
+}
 $stat = static fn(string $sql, array $p = []) => q_val($sql, $p) ?? 0;
 $kpi = [
     ['Aaj ke orders', (int)$stat("SELECT COUNT(*) FROM bookings WHERE DATE(created_at) = CURDATE()"), 'fa-list-check', 'admin/bookings.php'],
@@ -26,8 +38,28 @@ $pendingTechs = q("SELECT t.id, t.name, t.phone, t.created_at, c.name AS cat FRO
 $pendingPays = q("SELECT p.*, t.name FROM fee_payments p JOIN technicians t ON t.id = p.technician_id WHERE p.status = 'pending' ORDER BY p.id DESC LIMIT 5")->fetchAll();
 $recent = q("SELECT b.id, b.status, b.created_at, COALESCE(b.final_price, b.customer_price) price, u.name cust, t.name tech, c.name cat FROM bookings b LEFT JOIN users u ON u.id=b.customer_id LEFT JOIN technicians t ON t.id=b.technician_id LEFT JOIN categories c ON c.id=b.category_id ORDER BY b.id DESC LIMIT 8")->fetchAll();
 $suspended = (int)$stat('SELECT COUNT(*) FROM technicians WHERE fee_suspended = 1');
+$openSos = q("SELECT * FROM sos_alerts WHERE status = 'open' ORDER BY id DESC LIMIT 3")->fetchAll();
+$testing = bj_testing_mode();
 admin_header('Dashboard', 'dashboard');
 ?>
+<?php foreach ($openSos as $s): ?>
+  <a href="<?= e(url('admin/sos.php')) ?>" class="mb-3 flex items-center gap-3 rounded-2xl bg-rose-600 p-4 font-extrabold text-white shadow-lg"><i class="fa-solid fa-triangle-exclamation text-2xl"></i><span class="flex-1">SOS! <?= e(ucfirst($s['user_type'])) ?> #<?= (int)$s['user_id'] ?><?= $s['booking_id'] ? ' · order #' . (int)$s['booking_id'] : '' ?> · <?= e(time_ago($s['created_at'])) ?></span><span class="rounded-xl bg-white px-3 py-1.5 text-sm text-rose-700">Dekhein</span></a>
+<?php endforeach; ?>
+<div class="mb-4 grid gap-4 lg:grid-cols-2">
+  <div class="rounded-2xl border-2 <?= $testing ? 'border-amber-400 bg-amber-50' : 'border-emerald-400 bg-emerald-50' ?> p-5">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">App mode</p>
+    <p class="mt-1 text-xl font-extrabold text-ink"><?= $testing ? '🧪 Testing mode' : '✅ Live mode' ?></p>
+    <p class="mt-1 text-sm text-slate-600"><?= $testing ? 'Har request har online technician ko jati hai (koi bhi shehar, koi bhi service). OTP screen par dikhta hai agar SMS set nahi.' : 'Request sirf qareeb (' . (int)setting('search_radius_km', 15) . ' km) aur usi service ke technicians ko jati hai.' ?></p>
+    <?php if ($isSuper): ?><form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="mode"><input type="hidden" name="mode" value="<?= $testing ? 'live' : 'testing' ?>"><button class="btn <?= $testing ? 'btn-green' : 'btn-dark' ?> !py-2"><?= $testing ? 'Live mode on karein' : 'Testing mode on karein' ?></button></form><?php endif; ?>
+  </div>
+  <div class="rounded-2xl border-2 <?= setting('surge_rain_on', '0') === '1' ? 'border-sky-400 bg-sky-50' : 'border-slate-200 bg-white' ?> p-5">
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Surge pricing</p>
+    <?php [$sm, $sl] = surge_now(24.86, 67.0); ?>
+    <p class="mt-1 text-xl font-extrabold text-ink"><?= $sm > 1 ? '⚡ ' . e($sl) : 'Normal fare (1x)' ?></p>
+    <p class="mt-1 text-sm text-slate-600">Raat <?= (int)setting('surge_night_start', 23) ?>:00 se <?= (int)setting('surge_night_end', 6) ?>:00 tak <?= e(setting('surge_night_multiplier', 1.2)) ?>x. Barish mein <?= e(setting('surge_rain_multiplier', 1.5)) ?>x.</p>
+    <form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="rain"><button class="btn btn-light !py-2"><i class="fa-solid fa-cloud-rain"></i> Barish mode <?= setting('surge_rain_on', '0') === '1' ? 'OFF' : 'ON' ?> karein</button></form>
+  </div>
+</div>
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
   <?php foreach ($kpi as [$label, $val, $icon, $link]): ?>
     <a href="<?= e(url($link)) ?>" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md"><div class="flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-wider text-slate-500"><?= e($label) ?></p><i class="fa-solid <?= $icon ?> text-slate-400"></i></div><p class="mt-2 text-3xl font-extrabold text-ink"><?= number_format($val) ?></p></a>

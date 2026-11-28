@@ -14,7 +14,8 @@ if (is_post()) {
         } elseif ($email !== '' && q_val('SELECT id FROM users WHERE email = ? AND id <> ?', [$email, $me['id']])) {
             flash('error', 'Ye email kisi aur account par hai.');
         } else {
-            q('UPDATE users SET name = ?, email = ? WHERE id = ?', [$name, $email ?: null, $me['id']]);
+            $ec = normalize_phone(input('emergency_contact'));
+            q('UPDATE users SET name = ?, email = ?, emergency_contact = ? WHERE id = ?', [$name, $email ?: null, valid_phone($ec) ? $ec : null, $me['id']]);
             $_SESSION['user_name'] = $name;
             flash('ok', 'Profile save ho gayi.');
         }
@@ -44,6 +45,7 @@ app_header('Profile');
   <h3 class="font-extrabold text-ink">Meri maloomat</h3>
   <div><label class="label">Naam</label><input class="field" name="name" value="<?= e($u['name']) ?>" required></div>
   <div><label class="label">Email</label><input class="field" type="email" name="email" value="<?= e($u['email']) ?>"></div>
+  <div><label class="label">Emergency contact (SOS par SMS)</label><input class="field" name="emergency_contact" inputmode="tel" value="<?= e($u['emergency_contact']) ?>" placeholder="Ghar wale ka number 03XXXXXXXXX"></div>
   <button class="btn btn-dark w-full">Save</button>
 </form>
 <form method="post" class="card mt-4 space-y-4 p-5">
@@ -55,7 +57,11 @@ app_header('Profile');
 </form>
 <div class="card mt-4 divide-y divide-slate-100">
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('customer/notifications.php')) ?>"><i class="fa-solid fa-bell w-5 text-ink"></i>Notifications</a>
+  <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('customer/wallet.php')) ?>"><i class="fa-solid fa-wallet w-5 text-ink"></i>Wallet · <?= money(wallet_balance('customer', $me['id'])) ?></a>
+  <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('customer/wallet.php')) ?>#invite"><i class="fa-solid fa-gift w-5 text-ink"></i>Dost ko bulao (code: <span class="bj-notr"><?= e(ensure_referral_code('customer', $me['id'])) ?></span>)</a>
+  <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('lang.php?l=' . (bj_lang() === 'ur' ? 'roman' : 'ur') . '&back=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''))) ?>"><i class="fa-solid fa-language w-5 text-ink"></i>Zaban: <?= bj_lang() === 'ur' ? 'English / Roman' : 'اردو (Urdu)' ?></a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('complaint.php')) ?>"><i class="fa-solid fa-flag w-5 text-ink"></i>Complaint / Help</a>
+  <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('page.php?slug=refund-policy')) ?>"><i class="fa-solid fa-rotate-left w-5 text-ink"></i>Refund & cancellation policy</a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('donate.php')) ?>"><i class="fa-solid fa-hand-holding-heart w-5 text-ink"></i>Donate</a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('about.php')) ?>"><i class="fa-solid fa-circle-info w-5 text-ink"></i>About BulaoJi</a>
   <a class="flex items-center gap-3 p-4 font-semibold text-rose-600" href="<?= e(url('logout.php')) ?>"><i class="fa-solid fa-right-from-bracket w-5"></i>Logout</a>

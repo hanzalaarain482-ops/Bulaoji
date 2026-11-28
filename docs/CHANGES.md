@@ -1,3 +1,24 @@
+# BulaoJi v3: kya naya hai
+
+1. **Online payment + wallet:** JazzCash, Easypaisa, Safepay (sandbox/live switch). Customer wallet (top-up, order payment,
+   cancel par refund). Technician earnings wallet: online/wallet/promo raqam aati hai, platform fee khud kat jati hai, withdraw request.
+   Keys: Admin > Integrations. Testing mode mein "Demo payment" bhi.
+2. **SOS button** (customer + technician): admin ko alert + push, emergency contact ko SMS, WhatsApp/SMS share, 15 call. Admin > SOS.
+3. **Promo codes** (Admin > Promos) aur **referral** (customer: dono ko Rs 100 pehle order ke baad; technician: 5 jobs par fee maaf).
+4. **Urdu interface** (header mein اردو / EN button), Nastaleeq font, RTL.
+5. **OTP login** SMS ya WhatsApp se (Admin > Settings > OTP on/off). Signup par OTP lazmi bhi kar sakte hain.
+6. **Number masking:** chat mein numbers chhup jate hain; Twilio voice number ho to call bhi bridge hoti hai.
+7. **Surge pricing:** raat (time settings) aur barish (dashboard toggle ya OpenWeather auto).
+8. **Scheduled booking:** "Baad mein" se date/time; technician ke "Upcoming"; waqt se pehle khud active; reminders.
+9. **Technician monthly plans** (Admin > Plans): kam commission, online ya admin se activate.
+10. **Before/after photos** (settings se lazmi).
+11. **Bronze / Silver / Gold** levels (Gold ko request pehle), kam rating / zyada cancel par warning aur auto-block.
+12. **Firebase push** (service account JSON, HTTP v1).
+13. **Google Maps route + ETA** (key na ho to OSRM / seedhi line).
+14. **Refund policy** aur **Cancellation policy** pages, Terms update.
+
+Database khud update hoti hai (schema v12) pehli request par.
+
 # BulaoJi v2: kya badla
 
 ## Naya (customer + technician app)

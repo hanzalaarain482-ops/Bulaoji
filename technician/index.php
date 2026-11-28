@@ -56,13 +56,20 @@ app_header('Home', ['map' => true]);
 <div class="card flex items-center gap-4 p-4">
   <div class="flex-1">
     <p id="onLabel" class="text-lg font-extrabold <?= $t['is_online'] ? 'text-emerald-600' : 'text-slate-500' ?>"><?= $t['is_online'] ? 'Aap online hain' : 'Aap offline hain' ?></p>
-    <p class="text-xs font-semibold text-slate-500"><?= e($t['category_name']) ?> · <i class="fa-solid fa-star text-amber-400"></i> <?= $t['rating_count'] ? number_format((float)$t['rating'], 1) : 'Naya' ?></p>
+    <p class="text-xs font-semibold text-slate-500"><?= e($t['category_name']) ?> · <i class="fa-solid fa-star text-amber-400"></i> <?= $t['rating_count'] ? number_format((float)$t['rating'], 1) : 'Naya' ?> <?= level_badge($t['level']) ?></p>
   </div>
   <button id="toggle" role="switch" aria-checked="<?= $t['is_online'] ? 'true' : 'false' ?>" class="relative h-11 w-20 rounded-full transition <?= $t['is_online'] ? 'bg-emerald-500' : 'bg-slate-300' ?>">
     <span class="absolute top-1 h-9 w-9 rounded-full bg-white shadow transition-all <?= $t['is_online'] ? 'left-10' : 'left-1' ?>"></span>
   </button>
 </div>
 
+<?php if (bj_testing_mode()): ?>
+  <div class="mt-3 rounded-2xl bg-amber-50 p-3 text-xs font-bold text-amber-800 ring-1 ring-amber-200">🧪 Testing mode: har shehar aur har service ki requests aap ko dikhengi.</div>
+<?php endif; ?>
+<?php if ($t['warning_note']): ?>
+  <div class="mt-3 rounded-2xl bg-rose-50 p-3 text-sm font-bold text-rose-700 ring-1 ring-rose-200"><i class="fa-solid fa-triangle-exclamation"></i> <?= e($t['warning_note']) ?></div>
+<?php endif; ?>
+<div id="upcoming" class="mt-3 hidden"></div>
 <?php if ($balance > 0): ?>
   <a href="<?= e(url('technician/wallet.php')) ?>" class="mt-3 flex items-center gap-3 rounded-2xl <?= $overdue > 0 ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' ?> p-4 text-sm font-bold">
     <i class="fa-solid fa-wallet text-lg"></i>
@@ -144,7 +151,9 @@ function closeOffer() { var m = document.getElementById('offerModal'); m.classLi
   function card(r) {
     var o = r.offer, h = '<div class="card overflow-hidden bj-in">';
     if (r.photo) h += '<img src="' + BJ.esc(r.photo) + '" alt="" class="h-32 w-full object-cover">';
-    h += '<div class="p-4"><div class="flex items-start gap-3"><div class="flex-1"><p class="font-extrabold text-ink">' + BJ.esc(r.customer) + ' <span class="text-xs font-semibold text-slate-400">· ' + BJ.esc(r.ago) + '</span></p>'
+    h += '<div class="p-4">';
+    if (r.scheduled || r.surge || r.service) h += '<div class="mb-2 flex flex-wrap gap-1">' + (r.scheduled ? '<span class="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-extrabold text-sky-800"><i class="fa-regular fa-calendar"></i> ' + BJ.esc(r.scheduled) + '</span>' : '') + (r.surge ? '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">⚡ ' + BJ.esc(r.surge) + '</span>' : '') + (r.service ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-600">' + BJ.esc(r.service) + '</span>' : '') + '</div>';
+    h += '<div class="flex items-start gap-3"><div class="flex-1"><p class="font-extrabold text-ink">' + BJ.esc(r.customer) + ' <span class="text-xs font-semibold text-slate-400">· ' + BJ.esc(r.ago) + '</span></p>'
       + '<p class="mt-1 text-sm text-slate-600">' + BJ.esc(r.problem) + '</p><p class="mt-1 text-xs text-slate-500"><i class="fa-solid fa-location-dot text-rose-500"></i> ' + BJ.esc(r.address) + '</p></div>'
       + '<div class="text-right"><p class="text-2xl font-extrabold text-ink">' + BJ.money(r.price) + '</p><p class="text-xs font-bold text-slate-500">' + r.km + ' km · ' + r.eta + ' min</p></div></div>';
     if (o && o.last_by === 'technician') {
@@ -167,6 +176,9 @@ function closeOffer() { var m = document.getElementById('offerModal'); m.classLi
       if (!r.ok) return;
       if (r.active_job) { location.href = BJ.url('technician/job.php?id=' + r.active_job); return; }
       if (r.blocked) { location.reload(); return; }
+      var up = document.getElementById('upcoming'), ul = r.upcoming || [];
+      up.classList.toggle('hidden', !ul.length);
+      up.innerHTML = ul.length ? '<div class="card p-4"><p class="font-extrabold text-ink"><i class="fa-regular fa-calendar-check text-sky-600"></i> Aane wale orders</p>' + ul.map(function (u) { return '<a href="' + BJ.url('technician/job.php?id=' + u.id) + '" class="mt-2 flex items-center justify-between rounded-xl bg-sky-50 p-3 text-sm"><span><b>' + BJ.esc(u.when) + '</b><br><span class="text-xs text-slate-500">' + BJ.esc(u.customer) + ' · ' + BJ.esc(u.address) + '</span></span><b>' + BJ.money(u.price) + '</b></a>'; }).join('') + '</div>' : '';
       var list = r.requests || [];
       document.getElementById('feedInfo').textContent = online ? (list.length + ' request') : '';
       var key = JSON.stringify(list);

@@ -30,8 +30,8 @@ $other = $me['type'] === 'customer' ? $b['tech_name'] : $b['customer_name'];
 $otherPhone = $me['type'] === 'customer' ? $b['tech_phone'] : $b['customer_phone'];
 $back = ($me['type'] === 'customer' ? 'customer/ride.php?id=' : 'technician/job.php?id=') . $b['id'];
 $ice = [['urls' => ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302']]];
-if (config('turn_url') !== '') {
-    $ice[] = ['urls' => config('turn_url'), 'username' => config('turn_user'), 'credential' => config('turn_pass')];
+if (ikey('turn_url') !== '') {
+    $ice[] = ['urls' => ikey('turn_url'), 'username' => ikey('turn_user'), 'credential' => ikey('turn_pass')];
 }
 app_header('Call', ['no_topbar' => true, 'bare' => true]);
 ?>
@@ -51,9 +51,17 @@ app_header('Call', ['no_topbar' => true, 'bare' => true]);
     <div id="liveBtns" class="<?= $mode === 'incoming' ? 'hidden' : 'flex' ?> items-center justify-between">
       <button id="mute" class="grid h-14 w-14 place-items-center rounded-full bg-white/10 text-xl" aria-label="Mute"><i class="fa-solid fa-microphone"></i></button>
       <button id="hang" class="grid h-16 w-16 place-items-center rounded-full bg-rose-500 text-2xl shadow-lg" aria-label="End call"><i class="fa-solid fa-phone-slash"></i></button>
+      <?php if (masking_on() && masked_calls_ready()): ?>
+      <button type="button" onclick="BJ.maskedCall(<?= (int)$b['id'] ?>)" class="grid h-14 w-14 place-items-center rounded-full bg-white/10 text-xl" aria-label="Private phone call"><i class="fa-solid fa-user-shield"></i></button>
+      <?php elseif (!masking_on()): ?>
       <a href="tel:<?= e($otherPhone) ?>" class="grid h-14 w-14 place-items-center rounded-full bg-white/10 text-xl" aria-label="Normal phone call"><i class="fa-solid fa-mobile-screen"></i></a>
+      <?php else: ?><span class="h-14 w-14"></span><?php endif; ?>
     </div>
+    <?php if (masking_on() && masked_calls_ready()): ?>
+    <p class="mt-6 text-center text-xs text-slate-400">Awaz nahi aa rahi? <button type="button" onclick="BJ.maskedCall(<?= (int)$b['id'] ?>)" class="font-bold text-brand-300 underline">Private phone call karein</button> (number chhupa rahega)</p>
+    <?php elseif (!masking_on()): ?>
     <p class="mt-6 text-center text-xs text-slate-400">Awaz nahi aa rahi? <a href="tel:<?= e($otherPhone) ?>" class="font-bold text-brand-300 underline">Normal phone call karein</a></p>
+    <?php endif; ?>
   </div>
 </div>
 <?php ob_start(); ?>

@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 define('BJ_ROOT', dirname(__DIR__));
 define('BJ_CORE', __DIR__);
-define('BJ_SCHEMA_VERSION', 7);
+define('BJ_SCHEMA_VERSION', 12);
 
 // ---------------------------------------------------------------- config
 $bjDefaults = require BJ_CORE . '/config.example.php';
@@ -402,7 +402,10 @@ function api_auth($roles): array
 
 // ---------------------------------------------------------------- booting
 require_once BJ_CORE . '/migrate.php';
+require_once BJ_CORE . '/integrations.php';
+require_once BJ_CORE . '/features.php';
 require_once BJ_CORE . '/notify.php';
+require_once BJ_CORE . '/payments.php';
 require_once BJ_CORE . '/finance.php';
 require_once BJ_CORE . '/fare.php';
 require_once BJ_CORE . '/upload.php';

@@ -9,7 +9,7 @@ function bj_head(string $title, array $opt = []): void
     $desc = $opt['description'] ?? setting('tagline', 'Har service, aik tap par');
     ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= bj_lang() === 'ur' && empty($opt['no_i18n']) ? 'ur' : 'en' ?>" dir="<?= bj_lang() === 'ur' && empty($opt['no_i18n']) ? 'rtl' : 'ltr' ?>" class="<?= bj_lang() === 'ur' && empty($opt['no_i18n']) ? 'lang-ur' : '' ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,6 +28,10 @@ function bj_head(string $title, array $opt = []): void
 <script src="<?= e(asset('vendor/leaflet/leaflet.js')) ?>"></script>
 <?php endif; ?>
 <link rel="stylesheet" href="<?= e(asset('app.css')) ?>">
+<?php if (bj_lang() === 'ur' && empty($opt['no_i18n'])): ?>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="<?= e(asset('i18n-ur.js')) ?>"></script>
+<?php endif; ?>
 <?= $opt['head'] ?? '' ?>
 </head>
     <?php
@@ -50,9 +54,9 @@ function bj_js_config(array $extra = []): void
         'csrf' => csrf_token(),
         'role' => $me['type'] ?? null,
         'uid' => $me['id'] ?? null,
-        'fcm' => config('fcm_api_key') !== '' ? [
-            'apiKey' => config('fcm_api_key'), 'authDomain' => config('fcm_auth_domain'), 'projectId' => config('fcm_project_id'),
-            'messagingSenderId' => config('fcm_sender_id'), 'appId' => config('fcm_app_id'), 'vapidKey' => config('fcm_vapid_key'),
+        'fcm' => ikey('fcm_api_key') !== '' ? [
+            'apiKey' => ikey('fcm_api_key'), 'authDomain' => ikey('fcm_auth_domain'), 'projectId' => ikey('fcm_project_id'),
+            'messagingSenderId' => ikey('fcm_sender_id'), 'appId' => ikey('fcm_app_id'), 'vapidKey' => ikey('fcm_vapid_key'),
         ] : null,
     ] + $extra;
     echo '<script>window.BJ_CFG=' . json_encode($cfg, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) . ';</script>';
@@ -64,6 +68,26 @@ function bj_logo(string $size = 'text-2xl', bool $dark = false): string
     $name = e(setting('site_name', 'BulaoJi'));
     $color = $dark ? 'text-white' : 'text-ink';
     return '<span class="inline-flex items-center gap-2 font-extrabold tracking-tight ' . $size . ' ' . $color . '"><span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-400 text-ink shadow-sm"><i class="fa-solid fa-bolt text-base"></i></span>' . $name . '</span>';
+}
+
+/** Small pill that switches the interface between Roman Urdu/English and Urdu (Nastaleeq). */
+function lang_toggle(string $cls = ''): string
+{
+    if (setting('urdu_enabled', '1') !== '1') {
+        return '';
+    }
+    $ur = bj_lang() === 'ur';
+    $back = $_SERVER['REQUEST_URI'] ?? '';
+    return '<a href="' . e(url('lang.php?l=' . ($ur ? 'roman' : 'ur') . '&back=' . rawurlencode($back))) . '" class="bj-notr grid h-10 min-w-10 place-items-center rounded-full bg-slate-100 px-3 text-sm font-extrabold text-ink ' . $cls . '" aria-label="Language">' . ($ur ? 'EN' : '<span style="font-family:\'Noto Nastaliq Urdu\',serif">اردو</span>') . '</a>';
+}
+
+/** Red floating SOS button for an active order. */
+function sos_button(?int $bookingId, string $pos = 'right-4 bottom-28'): string
+{
+    if (setting('sos_enabled', '1') !== '1') {
+        return '';
+    }
+    return '<button type="button" onclick="BJ.sos(' . (int)$bookingId . ')" class="fixed ' . $pos . ' z-[25] grid h-14 w-14 place-items-center rounded-full bg-rose-600 text-sm font-extrabold text-white shadow-xl ring-4 ring-rose-200 active:scale-95" aria-label="SOS emergency">SOS</button>';
 }
 
 function status_badge(string $status): string
@@ -104,6 +128,7 @@ function public_header(string $title, string $active = '', array $opt = []): voi
       <?php endforeach; ?>
     </nav>
     <div class="flex items-center gap-2">
+      <?= lang_toggle() ?>
       <?php if ($me): ?>
         <a href="<?= e(url(home_for($me['type']))) ?>" class="rounded-full bg-brand-400 px-5 py-2.5 text-sm font-bold text-ink shadow-sm hover:bg-brand-300">Open app</a>
       <?php else: ?>
@@ -192,6 +217,7 @@ function app_header(string $title, array $opt = []): void
     <?php endif; ?>
     <h1 class="flex-1 truncate text-lg font-extrabold text-ink"><?= !empty($opt['back']) ? e($title) : '' ?></h1>
     <?= $opt['title_right'] ?? '' ?>
+    <?= lang_toggle() ?>
     <a href="<?= e(url((auth()['type'] ?? 'customer') . '/notifications.php')) ?>" class="relative grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-ink" aria-label="Notifications">
       <i class="fa-solid fa-bell"></i><span id="bj-unread" class="absolute -right-0.5 -top-0.5 hidden min-w-[18px] rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-[18px] text-white"></span>
     </a>
@@ -208,7 +234,7 @@ function app_footer(string $active = '', array $opt = []): void
     $role = $me['type'] ?? 'customer';
     $tabs = $role === 'technician'
         ? ['home' => ['fa-house', 'Home', 'technician/index.php'], 'history' => ['fa-clock-rotate-left', 'Orders', 'technician/history.php'], 'wallet' => ['fa-wallet', 'Wallet', 'technician/wallet.php'], 'profile' => ['fa-user', 'Profile', 'technician/profile.php']]
-        : ['home' => ['fa-house', 'Home', 'customer/index.php'], 'history' => ['fa-clock-rotate-left', 'History', 'customer/history.php'], 'help' => ['fa-headset', 'Help', 'complaint.php'], 'profile' => ['fa-user', 'Profile', 'customer/profile.php']];
+        : ['home' => ['fa-house', 'Home', 'customer/index.php'], 'history' => ['fa-clock-rotate-left', 'History', 'customer/history.php'], 'wallet' => ['fa-wallet', 'Wallet', 'customer/wallet.php'], 'profile' => ['fa-user', 'Profile', 'customer/profile.php']];
     ?>
   </main>
   <?php if (empty($opt['no_nav'])): ?>
@@ -221,6 +247,20 @@ function app_footer(string $active = '', array $opt = []): void
   </nav>
   <?php endif; ?>
   <div id="bj-toasts" class="pointer-events-none fixed left-1/2 top-3 z-[60] w-full max-w-[460px] -translate-x-1/2 space-y-2 px-3"></div>
+  <?php if ($me && setting('sos_enabled', '1') === '1'): ?>
+  <div id="bj-sos" class="fixed inset-0 z-[65] hidden items-end justify-center bg-black/60" role="dialog" aria-label="SOS">
+    <div class="w-full max-w-[480px] rounded-t-[2rem] bg-white p-6 bj-in">
+      <div class="flex items-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-full bg-rose-600 text-xl text-white bj-pulse"><i class="fa-solid fa-triangle-exclamation"></i></span><div class="flex-1"><h3 class="text-xl font-extrabold text-rose-700">SOS / Emergency</h3><p id="bj-sos-status" class="text-sm text-slate-600"></p></div></div>
+      <a id="bj-sos-call" href="tel:<?= e(setting('sos_helpline', '15')) ?>" class="btn mt-5 w-full bg-rose-600 text-lg text-white"><i class="fa-solid fa-phone"></i> Police <span id="bj-sos-call-label"><?= e(setting('sos_helpline', '15')) ?></span> par call</a>
+      <div class="mt-3 grid grid-cols-2 gap-3">
+        <a id="bj-sos-wa" href="#" target="_blank" rel="noopener" class="btn btn-green"><i class="fa-brands fa-whatsapp"></i> Family ko WhatsApp</a>
+        <a id="bj-sos-sms" href="#" class="btn btn-light"><i class="fa-solid fa-comment-sms"></i> SMS bhejein</a>
+      </div>
+      <a id="bj-sos-support" href="tel:<?= e(preg_replace('/[^\d+]/', '', (string)setting('contact_phone'))) ?>" class="btn btn-light mt-3 w-full"><i class="fa-solid fa-headset"></i> BulaoJi support ko call</a>
+      <button type="button" class="mt-4 w-full py-2 text-sm font-bold text-slate-500" onclick="BJ.closeSos()">Band karein</button>
+    </div>
+  </div>
+  <?php endif; ?>
   <div id="bj-call" class="fixed inset-0 z-[70] hidden flex-col items-center justify-between bg-gradient-to-b from-ink to-ink-900 p-8 text-white">
     <div class="mt-16 text-center">
       <div class="mx-auto grid h-28 w-28 place-items-center rounded-full bg-white/10 ring-8 ring-white/5 bj-pulse"><i class="fa-solid fa-user text-5xl text-brand-400"></i></div>
@@ -249,9 +289,12 @@ function admin_header(string $title, string $active = '', array $opt = []): void
     $openComplaints = (int)q_val("SELECT COUNT(*) FROM complaints WHERE status = 'open'");
     $unreadMsgs = (int)q_val('SELECT COUNT(*) FROM contact_messages WHERE is_read = 0');
     $pendingDon = (int)q_val("SELECT COUNT(*) FROM donations WHERE status = 'pending'");
+    $openSos = (int)q_val("SELECT COUNT(*) FROM sos_alerts WHERE status = 'open'");
+    $payReview = (int)q_val("SELECT COUNT(*) FROM online_payments WHERE status = 'review'") + (int)q_val("SELECT COUNT(*) FROM payout_requests WHERE status = 'pending'");
     $groups = [
         'Overview' => [
             'dashboard' => ['fa-gauge-high', 'Dashboard', 'admin/index.php', 0],
+            'sos' => ['fa-triangle-exclamation', 'SOS alerts', 'admin/sos.php', $openSos],
             'live' => ['fa-map-location-dot', 'Live map', 'admin/live-map.php', 0],
             'bookings' => ['fa-list-check', 'Orders', 'admin/bookings.php', 0],
         ],
@@ -261,6 +304,9 @@ function admin_header(string $title, string $active = '', array $opt = []): void
         ],
         'Money' => [
             'finance' => ['fa-sack-dollar', 'Finance & fees', 'admin/finance.php', $pendingPay],
+            'payments' => ['fa-credit-card', 'Online payments & wallets', 'admin/payments.php', $payReview],
+            'plans' => ['fa-crown', 'Technician plans', 'admin/plans.php', 0],
+            'promos' => ['fa-ticket', 'Promo codes', 'admin/promos.php', 0],
             'donations' => ['fa-hand-holding-heart', 'Donations', 'admin/donations.php', $pendingDon],
         ],
         'Support' => [
@@ -277,6 +323,7 @@ function admin_header(string $title, string $active = '', array $opt = []): void
         'System' => [
             'categories' => ['fa-tags', 'Services & fares', 'admin/categories.php', 0],
             'settings' => ['fa-gear', 'Settings', 'admin/settings.php', 0],
+            'integrations' => ['fa-plug', 'Integrations (API keys)', 'admin/integrations.php', 0],
             'admins' => ['fa-user-shield', 'Admin users', 'admin/admins.php', 0],
         ],
     ];

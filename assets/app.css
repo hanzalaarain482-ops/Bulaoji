@@ -68,3 +68,9 @@ input, select, textarea { font-size: 16px; } /* stops iOS zoom */
 .bj-preview [data-section]::after { content: "✎ Edit section"; position: absolute; top: 12px; right: 12px; z-index: 20; background: #1e1b4b; color: #facc15; font-size: 12px; font-weight: 800; padding: 6px 12px; border-radius: 99px; opacity: 0; transition: opacity .15s; }
 .bj-preview [data-section]:hover::after { opacity: 1; }
 .bj-preview a { pointer-events: none; }
+
+/* Urdu interface */
+html.lang-ur body { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Plus Jakarta Sans', system-ui, sans-serif; line-height: 2; }
+html.lang-ur h1, html.lang-ur h2, html.lang-ur h3, html.lang-ur .btn { line-height: 1.9; }
+html.lang-ur .leaflet-container, html.lang-ur .bj-notr, html.lang-ur input[type=tel], html.lang-ur input[type=number], html.lang-ur .font-mono { direction: ltr; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+html.lang-ur .fa-arrow-left, html.lang-ur .fa-chevron-right, html.lang-ur .fa-chevron-left, html.lang-ur .fa-arrow-right { transform: scaleX(-1); }

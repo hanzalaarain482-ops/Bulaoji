@@ -68,6 +68,15 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
     <input type="file" name="photo" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('photoName').textContent=this.files[0]?this.files[0].name:'Photo lagayein (optional)'">
   </label>
 
+  <?php if (setting('schedule_enabled', '1') === '1'): $minDt = date('Y-m-d\TH:i', time() + (int)setting('schedule_min_minutes', 60) * 60 + 300); $maxDt = date('Y-m-d\TH:i', time() + (int)setting('schedule_max_days', 7) * 86400); ?>
+  <p class="label mt-5">Kab chahiye?</p>
+  <div class="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
+    <label class="cursor-pointer"><input type="radio" name="when" value="now" class="peer sr-only" checked><span class="block rounded-xl py-2.5 text-center text-sm font-extrabold text-slate-500 peer-checked:bg-white peer-checked:text-ink peer-checked:shadow"><i class="fa-solid fa-bolt"></i> Abhi</span></label>
+    <label class="cursor-pointer"><input type="radio" name="when" value="later" class="peer sr-only"><span class="block rounded-xl py-2.5 text-center text-sm font-extrabold text-slate-500 peer-checked:bg-white peer-checked:text-ink peer-checked:shadow"><i class="fa-regular fa-calendar"></i> Baad mein</span></label>
+  </div>
+  <div id="schedBox" class="mt-2 hidden"><input type="datetime-local" name="scheduled_at" id="scheduled_at" class="field" min="<?= e($minDt) ?>" max="<?= e($maxDt) ?>" value="<?= e(date('Y-m-d\TH:00', strtotime('tomorrow 10:00'))) ?>"><p class="mt-1 text-xs text-slate-500">Masalan "kal subah 10 baje". Technician pehle se confirm ho jayega aur waqt par aayega.</p></div>
+  <?php endif; ?>
+
   <div class="mt-6 rounded-3xl bg-slate-50 p-4 ring-1 ring-slate-100">
     <div class="flex items-center justify-between">
       <p class="label !mb-0">Aap ki qeemat</p>
@@ -79,7 +88,14 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
       <button type="button" class="step grid h-12 w-12 place-items-center rounded-full bg-white text-xl font-extrabold text-ink shadow" data-step="10" aria-label="Zyada">+</button>
     </div>
     <p id="fareHint" class="mt-2 text-center text-xs font-semibold text-slate-500"></p>
+    <p id="surgeInfo" class="mt-2 hidden rounded-xl bg-amber-100 px-3 py-2 text-center text-xs font-extrabold text-amber-800"></p>
   </div>
+
+  <div class="mt-3 flex items-center gap-2">
+    <div class="flex flex-1 items-center gap-2 rounded-2xl border-[1.5px] border-dashed border-slate-300 bg-white px-3"><i class="fa-solid fa-ticket text-ink"></i><input id="promo" name="promo" class="w-full bg-transparent py-3 font-bold uppercase text-ink outline-none" placeholder="Promo code (optional)" maxlength="40"></div>
+    <button type="button" id="promoBtn" class="btn btn-light !py-3 text-sm">Lagayein</button>
+  </div>
+  <p id="promoInfo" class="mt-1 hidden text-xs font-bold"></p>
 
   <div class="fixed bottom-0 left-1/2 z-20 w-full max-w-[480px] -translate-x-1/2 bg-white/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-12px_rgba(0,0,0,.2)]">
     <button id="submitBtn" class="btn btn-primary w-full text-lg">Technician dhoondein <i class="fa-solid fa-magnifying-glass"></i></button>
@@ -108,6 +124,8 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
       if (!r.ok) { return; }
       var first = !est; est = r;
       if (first || Number(priceEl.value) < r.min_allowed) priceEl.value = r.suggested;
+      var si = document.getElementById('surgeInfo');
+      if (r.surge > 1) { si.textContent = '⚡ ' + r.surge_label + ' · abhi qeemat thori zyada hai'; si.classList.remove('hidden'); } else si.classList.add('hidden');
       document.getElementById('nearInfo').innerHTML = r.tech_count
         ? '<i class="fa-solid fa-circle text-[8px] text-emerald-500"></i> ' + r.tech_count + ' technician qareeb · ' + r.nearest_km + ' km'
         : '<i class="fa-solid fa-circle text-[8px] text-amber-500"></i> Abhi koi qareeb online nahi';
@@ -124,6 +142,17 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
     hint.className = 'mt-2 text-center text-xs font-semibold ' + (p < est.min_allowed ? 'text-rose-600' : 'text-slate-500');
   }
   map.on('moveend', onMove);
+  var promoOk = null;
+  document.getElementById('promoBtn').onclick = function () {
+    var code = document.getElementById('promo').value.trim(), info = document.getElementById('promoInfo');
+    if (!code) return;
+    BJ.api('api/customer.php', { action: 'promo', code: code, price: priceEl.value, category_id: catId }).then(function (r) {
+      info.classList.remove('hidden');
+      if (r.ok) { promoOk = r; info.className = 'mt-1 text-xs font-bold text-emerald-600'; info.textContent = '✓ ' + r.label + ': ' + BJ.money(r.discount) + ' off (BulaoJi dega)'; }
+      else { promoOk = null; info.className = 'mt-1 text-xs font-bold text-rose-600'; info.textContent = r.error; }
+    });
+  };
+  document.querySelectorAll('input[name=when]').forEach(function (r) { r.onchange = function () { var sb = document.getElementById('schedBox'); if (sb) sb.classList.toggle('hidden', !(document.querySelector('input[name=when]:checked').value === 'later')); }; });
   document.getElementById('address').addEventListener('input', function () { userTyped = true; });
   document.querySelectorAll('.step').forEach(function (b) { b.onclick = function () { priceEl.value = Math.max(0, (Number(priceEl.value) || 0) + Number(b.dataset.step)); updateHint(); }; });
   priceEl.addEventListener('input', function () { priceEl.value = priceEl.value.replace(/\D/g, ''); updateHint(); });
@@ -137,6 +166,8 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
     if (est && Number(priceEl.value) < est.min_allowed) { BJ.toast('Kam se kam ' + BJ.money(est.min_allowed) + ' rakhein.', 'error'); return; }
     var btn = document.getElementById('submitBtn'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Bhej rahe hain…';
     var fd = new FormData(this); fd.append('action', 'create');
+    var later = document.querySelector('input[name=when]:checked');
+    if (later && later.value === 'later' && !document.getElementById('scheduled_at').value) { BJ.toast('Date aur waqt chunein.', 'error'); btn.disabled = false; btn.innerHTML = 'Technician dhoondein <i class="fa-solid fa-magnifying-glass"></i>'; return; }
     BJ.api('api/customer.php', fd).then(function (r) {
       if (r.ok) { location.href = r.redirect; return; }
       BJ.toast(r.error || 'Error', 'error'); btn.disabled = false; btn.innerHTML = 'Technician dhoondein <i class="fa-solid fa-magnifying-glass"></i>';

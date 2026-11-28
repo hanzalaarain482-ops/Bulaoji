@@ -15,7 +15,7 @@ app_header('Order history', ['back' => 'customer/index.php']);
   <div class="py-16 text-center text-slate-400"><i class="fa-solid fa-receipt text-5xl"></i><p class="mt-4 font-semibold">Abhi koi order nahi</p><a href="<?= e(url('customer/request.php')) ?>" class="btn btn-primary mt-6">Pehli service mangwayein</a></div>
 <?php endif; ?>
 <div class="space-y-3">
-<?php foreach ($rows as $r): $live = in_array($r['status'], ['searching', 'accepted', 'arrived', 'in_progress'], true); ?>
+<?php foreach ($rows as $r): $live = in_array($r['status'], ['searching', 'booked', 'accepted', 'arrived', 'in_progress'], true); ?>
   <a href="<?= e(url(($live ? 'customer/ride.php?id=' : 'customer/order.php?id=') . $r['id'])) ?>" class="card flex items-center gap-3 p-4">
     <span class="grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-ink"><i class="<?= e($r['icon'] ?: 'fa-solid fa-toolbox') ?>"></i></span>
     <span class="min-w-0 flex-1">

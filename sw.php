@@ -5,11 +5,11 @@ require_once __DIR__ . '/core/bootstrap.php';
 header('Content-Type: application/javascript; charset=utf-8');
 header('Service-Worker-Allowed: ' . (parse_url(BASE_URL, PHP_URL_PATH) ?: '/'));
 header('Cache-Control: no-cache');
-$cfg = ['apiKey' => config('fcm_api_key'), 'authDomain' => config('fcm_auth_domain'), 'projectId' => config('fcm_project_id'), 'messagingSenderId' => config('fcm_sender_id'), 'appId' => config('fcm_app_id')];
+$cfg = ['apiKey' => ikey('fcm_api_key'), 'authDomain' => ikey('fcm_auth_domain'), 'projectId' => ikey('fcm_project_id'), 'messagingSenderId' => ikey('fcm_sender_id'), 'appId' => ikey('fcm_app_id')];
 ?>
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
-<?php if (config('fcm_api_key') !== ''): ?>
+<?php if (ikey('fcm_api_key') !== ''): ?>
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 firebase.initializeApp(<?= json_encode($cfg, JSON_UNESCAPED_SLASHES) ?>);

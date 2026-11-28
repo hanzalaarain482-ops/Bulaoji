@@ -379,7 +379,9 @@ function bj_run_migrations(): void
     $pdo->exec("ALTER TABLE complaints MODIFY user_id INT UNSIGNED NULL");
     $pdo->exec("ALTER TABLE complaints MODIFY user_role VARCHAR(30) NOT NULL DEFAULT 'guest'");
 
+    bj_migrate_v3($pdo, $engine);
     bj_seed();
+    bj_seed_v3();
     q("INSERT INTO settings (setting_key, setting_value) VALUES ('schema_version', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [(string)BJ_SCHEMA_VERSION]);
 }
 
@@ -481,4 +483,262 @@ function bj_seed(): void
             '<p>1. Gaari ko mehfooz jagah side par rokein aur hazard lights on karein.</p><p>2. BulaoJi app kholein aur <b>Car Puncture</b> chunein.</p><p>3. Apni location confirm karein aur qeemat batayein.</p><p>4. Technician ka offer accept karein aur map par usay aata dekhein.</p><p>5. Kaam ke baad rating zaroor dein.</p>',
         ]);
     }
+}
+
+/** v3: payments + wallets, promo/referral, OTP, SOS, plans, photos, levels, scheduling, surge, routing. */
+function bj_migrate_v3(PDO $pdo, string $engine): void
+{
+    $tables = [
+        // money moved through a payment gateway (Safepay / JazzCash / Easypaisa / demo)
+        "CREATE TABLE IF NOT EXISTS online_payments (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            ref VARCHAR(40) NOT NULL,
+            purpose VARCHAR(20) NOT NULL,
+            owner_type VARCHAR(20) NOT NULL,
+            owner_id INT UNSIGNED NOT NULL,
+            booking_id INT UNSIGNED NULL,
+            plan_id INT UNSIGNED NULL,
+            amount DECIMAL(12,2) NOT NULL,
+            gateway VARCHAR(20) NOT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'initiated',
+            gateway_ref VARCHAR(190) NULL,
+            message VARCHAR(255) NULL,
+            raw TEXT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            paid_at DATETIME NULL,
+            UNIQUE KEY uq_op_ref (ref),
+            KEY idx_op_owner (owner_type, owner_id),
+            KEY idx_op_status (status)
+        ) $engine",
+        // customer + technician wallets (credit positive, debit negative)
+        "CREATE TABLE IF NOT EXISTS wallet_tx (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            owner_type VARCHAR(20) NOT NULL,
+            owner_id INT UNSIGNED NOT NULL,
+            amount DECIMAL(12,2) NOT NULL,
+            kind VARCHAR(30) NOT NULL,
+            booking_id INT UNSIGNED NULL,
+            payment_id INT UNSIGNED NULL,
+            note VARCHAR(255) NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_wallet_owner (owner_type, owner_id, id),
+            UNIQUE KEY uq_wallet_once (owner_type, owner_id, kind, booking_id)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS payout_requests (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            technician_id INT UNSIGNED NOT NULL,
+            amount DECIMAL(12,2) NOT NULL,
+            account VARCHAR(255) NOT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'pending',
+            admin_note VARCHAR(255) NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            reviewed_at DATETIME NULL,
+            KEY idx_payout_status (status)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS promo_codes (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            code VARCHAR(40) NOT NULL,
+            title VARCHAR(150) NULL,
+            discount_type VARCHAR(10) NOT NULL DEFAULT 'flat',
+            discount_value DECIMAL(10,2) NOT NULL DEFAULT 0,
+            max_discount DECIMAL(10,2) NULL,
+            min_order DECIMAL(10,2) NOT NULL DEFAULT 0,
+            category_id INT UNSIGNED NULL,
+            new_users_only TINYINT(1) NOT NULL DEFAULT 0,
+            usage_limit INT UNSIGNED NULL,
+            per_user_limit INT UNSIGNED NOT NULL DEFAULT 1,
+            used_count INT UNSIGNED NOT NULL DEFAULT 0,
+            starts_at DATETIME NULL,
+            ends_at DATETIME NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'active',
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_promo_code (code)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS promo_redemptions (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            promo_id INT UNSIGNED NOT NULL,
+            customer_id INT UNSIGNED NOT NULL,
+            booking_id INT UNSIGNED NOT NULL,
+            discount DECIMAL(10,2) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE KEY uq_promo_booking (booking_id),
+            KEY idx_promo_user (promo_id, customer_id)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS otp_codes (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            phone VARCHAR(30) NOT NULL,
+            purpose VARCHAR(20) NOT NULL,
+            code_hash VARCHAR(255) NOT NULL,
+            channel VARCHAR(20) NOT NULL,
+            attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+            used TINYINT(1) NOT NULL DEFAULT 0,
+            ip VARCHAR(64) NULL,
+            expires_at DATETIME NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_otp_phone (phone, purpose, id)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS sos_alerts (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            user_type VARCHAR(20) NOT NULL,
+            user_id INT UNSIGNED NOT NULL,
+            booking_id INT UNSIGNED NULL,
+            lat DECIMAL(10,7) NULL,
+            lng DECIMAL(10,7) NULL,
+            message VARCHAR(500) NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'open',
+            admin_note VARCHAR(255) NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            resolved_at DATETIME NULL,
+            KEY idx_sos_status (status, id)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS plans (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(120) NOT NULL,
+            price DECIMAL(10,2) NOT NULL,
+            days INT UNSIGNED NOT NULL DEFAULT 30,
+            commission_percent DECIMAL(5,2) NOT NULL DEFAULT 0,
+            description VARCHAR(500) NULL,
+            sort_order INT NOT NULL DEFAULT 0,
+            status VARCHAR(20) NOT NULL DEFAULT 'active'
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS tech_subscriptions (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            technician_id INT UNSIGNED NOT NULL,
+            plan_id INT UNSIGNED NOT NULL,
+            starts_at DATETIME NOT NULL,
+            ends_at DATETIME NOT NULL,
+            amount DECIMAL(10,2) NOT NULL,
+            commission_percent DECIMAL(5,2) NOT NULL,
+            paid_via VARCHAR(30) NOT NULL,
+            payment_id INT UNSIGNED NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_sub_tech (technician_id, ends_at)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS booking_photos (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            booking_id INT UNSIGNED NOT NULL,
+            kind VARCHAR(10) NOT NULL,
+            file_path VARCHAR(255) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_photos_booking (booking_id, kind)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS tech_cancellations (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            technician_id INT UNSIGNED NOT NULL,
+            booking_id INT UNSIGNED NOT NULL,
+            reason VARCHAR(255) NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_tc_tech (technician_id, created_at)
+        ) $engine",
+        "CREATE TABLE IF NOT EXISTS cache_kv (
+            k VARCHAR(190) NOT NULL PRIMARY KEY,
+            v MEDIUMTEXT NULL,
+            expires_at INT UNSIGNED NOT NULL
+        ) $engine",
+    ];
+    foreach ($tables as $sql) {
+        $pdo->exec($sql);
+    }
+
+    bj_add_column('users', 'referral_code', 'VARCHAR(20) NULL');
+    bj_add_column('users', 'referred_by', 'INT UNSIGNED NULL');
+    bj_add_column('users', 'referral_rewarded', 'TINYINT(1) NOT NULL DEFAULT 0');
+    bj_add_column('users', 'emergency_contact', 'VARCHAR(30) NULL');
+    bj_add_column('users', 'lang', "VARCHAR(5) NOT NULL DEFAULT 'roman'");
+    bj_add_column('users', 'phone_verified_at', 'DATETIME NULL');
+    if (!bj_has_index('users', 'uq_users_ref')) {
+        $pdo->exec('ALTER TABLE users ADD UNIQUE KEY uq_users_ref (referral_code)');
+    }
+
+    bj_add_column('technicians', 'referral_code', 'VARCHAR(20) NULL');
+    bj_add_column('technicians', 'referred_by', 'INT UNSIGNED NULL');
+    bj_add_column('technicians', 'referral_rewarded', 'TINYINT(1) NOT NULL DEFAULT 0');
+    bj_add_column('technicians', 'level', "VARCHAR(10) NOT NULL DEFAULT 'bronze'");
+    bj_add_column('technicians', 'jobs_done', 'INT UNSIGNED NOT NULL DEFAULT 0');
+    bj_add_column('technicians', 'warning_note', 'VARCHAR(255) NULL');
+    bj_add_column('technicians', 'emergency_contact', 'VARCHAR(30) NULL');
+    bj_add_column('technicians', 'lang', "VARCHAR(5) NOT NULL DEFAULT 'roman'");
+    bj_add_column('technicians', 'payout_account', 'VARCHAR(255) NULL');
+    if (!bj_has_index('technicians', 'uq_tech_ref')) {
+        $pdo->exec('ALTER TABLE technicians ADD UNIQUE KEY uq_tech_ref (referral_code)');
+    }
+
+    bj_add_column('bookings', 'surge_multiplier', 'DECIMAL(4,2) NOT NULL DEFAULT 1.00');
+    bj_add_column('bookings', 'surge_reason', 'VARCHAR(60) NULL');
+    bj_add_column('bookings', 'promo_id', 'INT UNSIGNED NULL');
+    bj_add_column('bookings', 'discount', 'DECIMAL(12,2) NOT NULL DEFAULT 0');
+    bj_add_column('bookings', 'wallet_used', 'DECIMAL(12,2) NOT NULL DEFAULT 0');
+    bj_add_column('bookings', 'online_paid', 'DECIMAL(12,2) NOT NULL DEFAULT 0');
+    bj_add_column('bookings', 'payment_method', "VARCHAR(20) NOT NULL DEFAULT 'cash'");
+    bj_add_column('bookings', 'settled', 'TINYINT(1) NOT NULL DEFAULT 0');
+    bj_add_column('bookings', 'reminder_sent', 'TINYINT(1) NOT NULL DEFAULT 0');
+    bj_add_column('bookings', 'route_km', 'DECIMAL(8,2) NULL');
+    bj_add_column('bookings', 'route_eta_min', 'INT UNSIGNED NULL');
+    bj_add_column('bookings', 'route_polyline', 'TEXT NULL');
+    bj_add_column('bookings', 'route_checked_at', 'DATETIME NULL');
+    if (!bj_has_index('bookings', 'idx_bookings_scheduled')) {
+        $pdo->exec('ALTER TABLE bookings ADD KEY idx_bookings_scheduled (status, scheduled_at)');
+    }
+    bj_add_column('fee_payments', 'online_payment_id', 'INT UNSIGNED NULL');
+}
+
+function bj_seed_v3(): void
+{
+    $defaults = [
+        // payments
+        'pay_online_enabled' => '1', 'pay_wallet_enabled' => '1', 'payments_demo' => '0',
+        'safepay_enabled' => '0', 'safepay_env' => 'sandbox',
+        'jazzcash_enabled' => '0', 'jazzcash_env' => 'sandbox',
+        'easypaisa_enabled' => '0', 'easypaisa_env' => 'sandbox',
+        'min_topup' => '100', 'min_payout' => '500',
+        // otp
+        'otp_login_enabled' => '0', 'otp_signup_required' => '0', 'otp_channel' => 'sms', 'sms_provider' => 'none', 'whatsapp_provider' => 'none',
+        // masking
+        'mask_numbers' => '0',
+        // surge
+        'surge_enabled' => '1', 'surge_night_start' => '23', 'surge_night_end' => '6', 'surge_night_multiplier' => '1.2',
+        'surge_rain_on' => '0', 'surge_rain_multiplier' => '1.5', 'surge_rain_auto' => '0', 'surge_max' => '1.5',
+        // scheduling
+        'schedule_enabled' => '1', 'schedule_max_days' => '7', 'schedule_min_minutes' => '60', 'schedule_start_before_min' => '45',
+        // photos
+        'photos_required' => '1',
+        // levels + auto block
+        'levels_enabled' => '1', 'level_silver_jobs' => '20', 'level_silver_rating' => '4.2', 'level_gold_jobs' => '75', 'level_gold_rating' => '4.6',
+        'level_delay_silver' => '15', 'level_delay_bronze' => '30',
+        'autoblock_enabled' => '1', 'autoblock_min_rating' => '3.5', 'autoblock_min_reviews' => '10', 'autoblock_warn_rating' => '3.9',
+        'autoblock_cancel_limit' => '5', 'autoblock_cancel_days' => '7',
+        // referral
+        'referral_enabled' => '1', 'referral_bonus_referrer' => '100', 'referral_bonus_new' => '100', 'tech_referral_bonus' => '300', 'tech_referral_jobs' => '5',
+        // maps
+        'routing_provider' => 'osrm',
+        // sos
+        'sos_enabled' => '1', 'sos_helpline' => '15',
+        // language
+        'urdu_enabled' => '1',
+    ];
+    $ins = db()->prepare('INSERT IGNORE INTO settings (setting_key, setting_value) VALUES (?, ?)');
+    foreach ($defaults as $k => $v) {
+        $ins->execute([$k, $v]);
+    }
+
+    if ((int)q_val('SELECT COUNT(*) FROM plans') === 0) {
+        $st = db()->prepare("INSERT INTO plans (name, price, days, commission_percent, description, sort_order) VALUES (?, ?, ?, ?, ?, ?)");
+        $st->execute(['Basic (no plan)', 0, 0, 10, 'Default: har order par normal commission.', 0]);
+        q("UPDATE plans SET status = 'hidden' WHERE price = 0");
+        $st->execute(['Silver Monthly', 1500, 30, 5, '30 din tak sirf 5% commission.', 1]);
+        $st->execute(['Gold Monthly', 3000, 30, 0, '30 din tak 0% commission. Jitna kamayein, sab aap ka.', 2]);
+    }
+
+    $pages = [
+        ['refund-policy', 'Refund Policy', '<h2>Refund policy</h2><p>BulaoJi customers aur technicians ko milane wala platform hai. Ye policy un payments par lagu hoti hai jo app ke andar <b>online</b> (Safepay, JazzCash, Easypaisa ya BulaoJi wallet) ki gayi hain.</p><h3>Kab refund milta hai?</h3><ul><li>Order shuru hone se pehle cancel ho jaye (customer, technician ya admin ki taraf se): poori online raqam refund.</li><li>Technician na aaye ya order admin ki taraf se cancel ho: poori raqam refund.</li><li>Kaam theek na hua ho aur complaint 7 din ke andar darj ki gayi ho: jaanch ke baad poora ya kuch hissa refund, ya muft dobara visit.</li><li>Ghalti se do dafa payment ho jaye: zyada wali raqam refund.</li></ul><h3>Refund kaise milta hai?</h3><p>Refund pehle aap ke <b>BulaoJi wallet</b> mein foran aa jata hai. Agar aap raqam apne bank / JazzCash / Easypaisa account mein wapas chahte hain to Complaint page se darkhwast karein. Ye refund <b>7 se 10 working days</b> mein usi tareeqe se wapas bheja jata hai jis se payment hui thi.</p><h3>Kab refund nahi milta?</h3><ul><li>Cash payment jo seedha technician ko di gayi (us ka faisla complaint ke zariye hota hai).</li><li>Kaam mukammal hone ke 7 din baad ki complaints.</li><li>Promo / referral bonus ki raqam cash mein wapas nahi hoti.</li></ul><h3>Rabta</h3><p>Refund ke liye Complaint page istemal karein ya support se rabta karein. Contact page par hamara phone aur email maujood hai.</p>', 0],
+        ['cancellation-policy', 'Cancellation Policy', '<h2>Cancellation policy</h2><h3>Customer</h3><ul><li>Technician ke accept karne se pehle request kabhi bhi muft cancel ho sakti hai.</li><li>Technician ke accept karne ke baad, kaam shuru hone se pehle bhi cancel ho sakta hai. Online payment ho chuki ho to woh wallet mein wapas aa jati hai.</li><li>Kaam shuru hone ke baad order cancel nahi hota. Koi masla ho to Complaint darj karein.</li><li>Scheduled (pehle se book) order waqt se pehle kabhi bhi cancel ho sakta hai.</li></ul><h3>Technician</h3><ul><li>Technician order chhor de to request dobara doosre technicians ko chali jati hai.</li><li>Baar baar cancel karne par (masalan 7 din mein 5 dafa) account khud suspend ho sakta hai.</li></ul><h3>Refund</h3><p>Cancel hone par online payment ka refund hamari Refund Policy ke mutabiq hota hai.</p>', 0],
+    ];
+    $st = db()->prepare('INSERT IGNORE INTO cms_pages (slug, title, content, show_in_menu) VALUES (?, ?, ?, ?)');
+    foreach ($pages as $p) {
+        $st->execute($p);
+    }
+    // make the very short default terms page more complete (only if it was never edited)
+    q("UPDATE cms_pages SET content = ? WHERE slug = 'terms' AND content LIKE '<p>BulaoJi customers aur technicians ko milata hai.%' AND CHAR_LENGTH(content) < 300", [
+        '<h2>Terms &amp; Conditions</h2><p>BulaoJi ("platform") customers ko qareeb ke verified technicians se milata hai. App istemal kar ke aap in sharait se ittefaq karte hain.</p><h3>1. Services</h3><p>Kaam technician khud karta hai. Qeemat customer aur technician ki marzi se app mein tay hoti hai. BulaoJi suggested qeemat batata hai, raat ya barish mein qeemat thori zyada ho sakti hai (surge) aur ye request se pehle dikhaya jata hai.</p><h3>2. Payment</h3><p>Customer cash, BulaoJi wallet ya online (Safepay / JazzCash / Easypaisa) payment kar sakta hai. Online payment BulaoJi ke merchant account mein aati hai aur platform fee kaat kar technician ko di jati hai.</p><h3>3. Technicians</h3><p>Technicians CNIC aur documents ke saath verify hote hain. Har mukammal order par platform fee (commission) lagti hai jo rozana ada karni hoti hai, warna account suspend ho sakta hai. Kam rating ya zyada cancellations par account warning ya suspension mil sakti hai.</p><h3>4. Cancellation aur refund</h3><p>Cancellation Policy aur Refund Policy pages dekhein.</p><h3>5. Hifazat</h3><p>Har order mein SOS button hai. Kisi bhi khatre mein foran 15 par call karein. Ghalat istemal par account band ho sakta hai.</p><h3>6. Rabta</h3><p>Sawal ya shikayat ke liye Contact ya Complaint page istemal karein.</p>',
+    ]);
 }

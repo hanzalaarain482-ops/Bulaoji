@@ -29,9 +29,19 @@ function notify_admins(string $title, string $message, ?string $link = null): vo
 }
 
 // ------------------------------------------------------------------ Firebase Cloud Messaging (HTTP v1)
+function fcm_service_account(): ?array
+{
+    $json = ikey('fcm_service_account_json');
+    if ($json === '' && is_file((string)config('fcm_service_account'))) {
+        $json = (string)file_get_contents((string)config('fcm_service_account'));
+    }
+    $sa = json_decode($json, true);
+    return is_array($sa) && !empty($sa['private_key']) && !empty($sa['client_email']) ? $sa : null;
+}
+
 function fcm_enabled(): bool
 {
-    return config('fcm_api_key') !== '' && config('fcm_project_id') !== '' && is_file((string)config('fcm_service_account'));
+    return ikey('fcm_api_key') !== '' && ikey('fcm_project_id') !== '' && fcm_service_account() !== null;
 }
 
 function b64url(string $data): string
@@ -48,8 +58,8 @@ function fcm_access_token(): ?string
             return $cached['token'];
         }
     }
-    $sa = json_decode((string)file_get_contents((string)config('fcm_service_account')), true);
-    if (!is_array($sa) || empty($sa['private_key']) || empty($sa['client_email'])) {
+    $sa = fcm_service_account();
+    if (!$sa) {
         return null;
     }
     $now = time();
@@ -92,11 +102,12 @@ function push_send(string $userType, int $userId, string $title, string $body, s
     if (!$access) {
         return;
     }
-    $endpoint = 'https://fcm.googleapis.com/v1/projects/' . rawurlencode((string)config('fcm_project_id')) . '/messages:send';
+    $endpoint = 'https://fcm.googleapis.com/v1/projects/' . rawurlencode(ikey('fcm_project_id')) . '/messages:send';
     foreach ($tokens as $t) {
         $payload = json_encode(['message' => [
             'token' => $t['token'],
             'data' => ['title' => $title, 'body' => $body, 'link' => $link, 'kind' => $kind],
+            'android' => ['priority' => $kind === 'call' || $kind === 'request' ? 'high' : 'normal', 'ttl' => $kind === 'call' ? '30s' : '3600s'],
             'webpush' => [
                 'headers' => ['Urgency' => $kind === 'call' ? 'high' : 'normal', 'TTL' => $kind === 'call' ? '30' : '3600'],
                 'notification' => ['title' => $title, 'body' => $body, 'icon' => url('assets/img/icon-192.png'), 'tag' => $kind, 'requireInteraction' => $kind === 'call'],

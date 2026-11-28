@@ -6,6 +6,8 @@ $cats = q("SELECT * FROM categories WHERE status = 'active' ORDER BY sort_order,
 $promos = q("SELECT * FROM promotions WHERE status = 'active' AND image IS NOT NULL ORDER BY id DESC LIMIT 5")->fetchAll();
 $recent = q("SELECT b.id, b.status, b.created_at, b.final_price, b.customer_price, c.name AS category_name, c.icon FROM bookings b LEFT JOIN categories c ON c.id = b.category_id WHERE b.customer_id = ? ORDER BY b.id DESC LIMIT 3", [$me['id']])->fetchAll();
 $first = explode(' ', $me['name'])[0];
+$upcoming = q("SELECT b.id, b.status, b.scheduled_at, c.name AS category_name FROM bookings b LEFT JOIN categories c ON c.id = b.category_id WHERE b.customer_id = ? AND b.scheduled_at IS NOT NULL AND b.status IN ('searching','booked') ORDER BY b.scheduled_at LIMIT 3", [$me['id']])->fetchAll();
+$wallet = wallet_balance('customer', $me['id']);
 app_header('Home', ['map' => true, 'bare' => true]);
 ?>
 <div class="relative h-[38dvh] min-h-[240px]">
@@ -22,7 +24,17 @@ app_header('Home', ['map' => true, 'bare' => true]);
       <i class="fa-solid fa-chevron-right"></i>
     </a>
   <?php endif; ?>
-  <h2 class="mt-3 text-2xl font-extrabold text-ink">Salam, <?= e($first) ?> 👋</h2>
+  <?php foreach ($upcoming as $u): ?>
+    <a href="<?= e(url('customer/ride.php?id=' . $u['id'])) ?>" class="mb-3 mt-2 flex items-center gap-3 rounded-2xl bg-sky-50 p-3 ring-1 ring-sky-200">
+      <span class="grid h-10 w-10 place-items-center rounded-xl bg-sky-500 text-white"><i class="fa-regular fa-calendar"></i></span>
+      <span class="flex-1"><span class="block text-sm font-extrabold text-ink"><?= e($u['category_name']) ?> · <?= e(schedule_label($u['scheduled_at'])) ?></span><span class="block text-xs font-bold text-sky-700"><?= $u['status'] === 'booked' ? 'Technician confirm' : 'Offers ka intezar' ?></span></span>
+      <i class="fa-solid fa-chevron-right text-sky-400"></i>
+    </a>
+  <?php endforeach; ?>
+  <div class="mt-3 flex items-start justify-between gap-3">
+    <div><h2 class="text-2xl font-extrabold text-ink">Salam, <?= e($first) ?> 👋</h2></div>
+    <a href="<?= e(url('customer/wallet.php')) ?>" class="flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-xs font-extrabold text-white"><i class="fa-solid fa-wallet text-brand-400"></i><?= money($wallet) ?></a>
+  </div>
   <p class="text-slate-500">Aaj aap ko kya chahiye?</p>
 
   <div class="mt-5 grid grid-cols-4 gap-3">
@@ -54,7 +66,7 @@ app_header('Home', ['map' => true, 'bare' => true]);
   <?php if ($recent): ?>
     <div class="mt-7 flex items-center justify-between"><h3 class="font-extrabold text-ink">Recent orders</h3><a class="text-sm font-bold text-slate-500" href="<?= e(url('customer/history.php')) ?>">Sab dekhein</a></div>
     <div class="mt-3 space-y-2">
-      <?php foreach ($recent as $r): $link = in_array($r['status'], ['searching', 'accepted', 'arrived', 'in_progress'], true) ? 'customer/ride.php?id=' : 'customer/order.php?id='; ?>
+      <?php foreach ($recent as $r): $link = in_array($r['status'], ['searching', 'booked', 'accepted', 'arrived', 'in_progress'], true) ? 'customer/ride.php?id=' : 'customer/order.php?id='; ?>
         <a href="<?= e(url($link . $r['id'])) ?>" class="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3">
           <span class="grid h-11 w-11 place-items-center rounded-xl bg-slate-100 text-ink"><i class="<?= e($r['icon'] ?: 'fa-solid fa-toolbox') ?>"></i></span>
           <span class="flex-1"><span class="block text-sm font-bold"><?= e($r['category_name']) ?></span><span class="block text-xs text-slate-500"><?= e(date('d M, h:i A', strtotime($r['created_at']))) ?></span></span>
