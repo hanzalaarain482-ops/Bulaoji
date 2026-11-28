@@ -83,4 +83,5 @@ app_header('Profile');
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('complaint.php')) ?>"><i class="fa-solid fa-headset w-5 text-ink"></i>Support / complaint</a>
   <a class="flex items-center gap-3 p-4 font-semibold text-rose-600" href="<?= e(url('logout.php')) ?>"><i class="fa-solid fa-right-from-bracket w-5"></i>Logout</a>
 </div>
+<?= account_delete_box() ?>
 <?php app_footer('profile'); ?>
