@@ -62,9 +62,9 @@ foreach ($msgs as $m) {
     }
     notify_admins('WhatsApp: ' . ($m['name'] ?: $phone), mb_substr($m['body'], 0, 140), 'admin/nf-whatsapp.php');
     // one automatic reply per number per 6 hours
-    if (whatsapp_available() && !q_val("SELECT id FROM nf_wa_log WHERE direction = 'out' AND phone = ? AND body LIKE 'BulaoJi: Shukriya%' AND created_at > NOW() - INTERVAL 6 HOUR", [$phone])) {
+    if (whatsapp_available() && !q_val("SELECT id FROM nf_wa_log WHERE direction = 'out' AND phone = ? AND body LIKE 'BulaoJi: Thank you%' AND created_at > NOW() - INTERVAL 6 HOUR", [$phone])) {
         $known = q_val("SELECT id FROM users WHERE phone = ? AND role = 'customer'", [$phone]);
-        wa_text($phone, 'BulaoJi: Shukriya! Aap ka message mil gaya, hamari team jald rabta karegi. Foran booking ke liye: ' . url($known ? 'customer/request.php' : 'register.php'));
+        wa_text($phone, 'BulaoJi: Thank you! We got your message, our team will contact you soon. For instant booking: ' . url($known ? 'customer/request.php' : 'register.php'));
     }
 }
 header('Content-Type: application/json');

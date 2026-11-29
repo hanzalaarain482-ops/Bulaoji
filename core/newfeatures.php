@@ -12,28 +12,28 @@
 function nf_list(): array
 {
     return [
-        'urdu' => ['title' => 'Urdu language', 'icon' => 'fa-language', 'desc' => 'Header mein اردو button: poori app Urdu (Nastaleeq) mein.', 'who' => 'Customer + Technician', 'page' => 'admin/settings.php', 'setting' => 'urdu_enabled', 'default' => '1'],
-        'voice' => ['title' => 'Voice se request', 'icon' => 'fa-microphone', 'desc' => 'Customer bol kar masla bataye (voice note), technician sun sake.', 'who' => 'Customer + Technician', 'page' => 'admin/nf-voice.php'],
-        'amc' => ['title' => 'AMC / mahana packages', 'icon' => 'fa-file-contract', 'desc' => 'AC service, plumbing waghera ke mahana/saalana plans: visits aur har visit par discount.', 'who' => 'Customer', 'page' => 'admin/nf-amc.php'],
-        'emergency' => ['title' => 'Emergency button (30 min)', 'icon' => 'fa-truck-medical', 'desc' => 'Extra charge ke saath fori request: sab technicians ko foran, upar dikhti hai.', 'who' => 'Customer + Technician', 'page' => 'admin/nf-emergency.php'],
-        'warranty' => ['title' => 'Warranty + free re-visit', 'icon' => 'fa-shield-halved', 'desc' => 'Kaam ke baad 7 din ki guarantee, customer claim kare to muft dobara visit.', 'who' => 'Customer + Technician', 'page' => 'admin/nf-warranty.php'],
-        'parts' => ['title' => 'Spare parts ki dukaan', 'icon' => 'fa-gears', 'desc' => 'Technician app se parts order kare, admin deliver kare.', 'who' => 'Technician', 'page' => 'admin/nf-parts.php'],
-        'levels' => ['title' => 'Levels aur badges', 'icon' => 'fa-medal', 'desc' => 'Gold / Silver / Bronze: ache rating walon ko requests pehle.', 'who' => 'Customer + Technician', 'page' => 'admin/nf-levels.php', 'setting' => 'levels_enabled', 'default' => '1'],
-        'photos' => ['title' => 'Photo pehle aur baad', 'icon' => 'fa-camera', 'desc' => 'Kaam se pehle aur baad ki photo lazmi (kaam ka saboot).', 'who' => 'Technician', 'page' => 'admin/nf-photos.php', 'setting' => 'photos_required', 'default' => '1'],
-        'festival' => ['title' => 'Coupons + festival offers', 'icon' => 'fa-moon', 'desc' => 'Eid, Ramzan, season offers: customer home par banner aur code.', 'who' => 'Customer', 'page' => 'admin/nf-festival.php'],
-        'paylater' => ['title' => 'Pay later / installments', 'icon' => 'fa-calendar-days', 'desc' => 'Bara bill 2-3 qiston mein. Technician ko poori raqam wallet mein.', 'who' => 'Customer', 'page' => 'admin/nf-paylater.php'],
-        'corporate' => ['title' => 'Corporate accounts', 'icon' => 'fa-building', 'desc' => 'Offices / dukaanein: employees ke orders ka mahana bill company ko.', 'who' => 'Customer', 'page' => 'admin/nf-corporate.php'],
-        'whatsapp' => ['title' => 'WhatsApp booking + updates', 'icon' => 'fa-whatsapp', 'brand' => true, 'desc' => 'WhatsApp par booking button, order updates WhatsApp par, aane wale messages admin mein.', 'who' => 'Customer', 'page' => 'admin/nf-whatsapp.php', 'needs' => 'WhatsApp Cloud API ya Twilio keys (Admin > Integrations) updates bhejne ke liye'],
-        'training' => ['title' => 'Training videos + test', 'icon' => 'fa-graduation-cap', 'desc' => 'Naya technician videos dekhe, test pass kare, phir hi verify ho.', 'who' => 'Technician', 'page' => 'admin/nf-training.php'],
-        'sos' => ['title' => 'SOS / safety button', 'icon' => 'fa-triangle-exclamation', 'desc' => 'Customer aur technician dono ke liye: admin + ghar walon ko alert.', 'who' => 'Customer + Technician', 'page' => 'admin/sos.php', 'setting' => 'sos_enabled', 'default' => '1'],
-        'cities' => ['title' => 'Sheher ke hisab se fare', 'icon' => 'fa-city', 'desc' => 'Har shehar ka alag fare, naye shehar add karne ka panel.', 'who' => 'Customer', 'page' => 'admin/nf-cities.php'],
-        'earnings' => ['title' => 'Live earning + daily target', 'icon' => 'fa-chart-line', 'desc' => 'Technician ki aaj/hafta/mahina kamai aur rozana target.', 'who' => 'Technician', 'page' => 'admin/nf-earnings.php'],
-        'favourite' => ['title' => 'Favourite technician', 'icon' => 'fa-heart', 'desc' => 'Customer pasandida technician ko dobara bula sake (us ko request pehle).', 'who' => 'Customer + Technician', 'page' => 'admin/nf-favourites.php'],
-        'heatmap' => ['title' => 'Orders heatmap', 'icon' => 'fa-fire', 'desc' => 'Kis area mein sab se zyada orders: map par.', 'who' => 'Admin', 'page' => 'admin/nf-heatmap.php'],
-        'daily_report' => ['title' => 'Daily report (email/WhatsApp)', 'icon' => 'fa-envelope-open-text', 'desc' => 'Har raat orders, kamai, technicians ka khulasa admin ko.', 'who' => 'Admin', 'page' => 'admin/nf-daily-report.php', 'needs' => 'Email ke liye SMTP (config) ya WhatsApp keys'],
-        'attendance' => ['title' => 'Attendance + online hours', 'icon' => 'fa-user-clock', 'desc' => 'Technician kitne ghante online raha, kitne din kaam kiya.', 'who' => 'Technician', 'page' => 'admin/nf-attendance.php'],
-        'loyalty' => ['title' => 'Loyalty points', 'icon' => 'fa-coins', 'desc' => 'Har order par points, points se wallet mein paise.', 'who' => 'Customer', 'page' => 'admin/nf-loyalty.php'],
-        'fraud' => ['title' => 'Fake order / fraud alert', 'icon' => 'fa-user-secret', 'desc' => 'Baar baar cancel, jaldi "complete", same jodi ke orders: admin ko alert.', 'who' => 'Admin', 'page' => 'admin/nf-fraud.php'],
+        'urdu' => ['title' => 'Languages (Urdu + 20 more)', 'icon' => 'fa-language', 'desc' => 'Language button in the header: customers and technicians pick their language (English, اردو and more).', 'who' => 'Customer + Technician', 'page' => 'admin/languages.php', 'setting' => 'urdu_enabled', 'default' => '1'],
+        'voice' => ['title' => 'Request by voice', 'icon' => 'fa-microphone', 'desc' => 'Customer describes the problem by voice (voice note), technician can listen.', 'who' => 'Customer + Technician', 'page' => 'admin/nf-voice.php'],
+        'amc' => ['title' => 'AMC / monthly packages', 'icon' => 'fa-file-contract', 'desc' => 'Monthly/yearly plans for AC service, plumbing etc.: visits and a discount on every visit.', 'who' => 'Customer', 'page' => 'admin/nf-amc.php'],
+        'emergency' => ['title' => 'Emergency button (30 min)', 'icon' => 'fa-truck-medical', 'desc' => 'Urgent request with an extra charge: goes to all technicians at once, shown on top.', 'who' => 'Customer + Technician', 'page' => 'admin/nf-emergency.php'],
+        'warranty' => ['title' => 'Warranty + free re-visit', 'icon' => 'fa-shield-halved', 'desc' => '7-day guarantee after the job, a free re-visit if the customer makes a claim.', 'who' => 'Customer + Technician', 'page' => 'admin/nf-warranty.php'],
+        'parts' => ['title' => 'Spare parts shop', 'icon' => 'fa-gears', 'desc' => 'Technician orders parts from the app, admin delivers.', 'who' => 'Technician', 'page' => 'admin/nf-parts.php'],
+        'levels' => ['title' => 'Levels and badges', 'icon' => 'fa-medal', 'desc' => 'Gold / Silver / Bronze: technicians with good ratings get requests first.', 'who' => 'Customer + Technician', 'page' => 'admin/nf-levels.php', 'setting' => 'levels_enabled', 'default' => '1'],
+        'photos' => ['title' => 'Photos before and after', 'icon' => 'fa-camera', 'desc' => 'Photos before and after the job are required (proof of work).', 'who' => 'Technician', 'page' => 'admin/nf-photos.php', 'setting' => 'photos_required', 'default' => '1'],
+        'festival' => ['title' => 'Coupons + festival offers', 'icon' => 'fa-moon', 'desc' => 'Eid, Ramadan, season offers: banner and code on the customer home.', 'who' => 'Customer', 'page' => 'admin/nf-festival.php'],
+        'paylater' => ['title' => 'Pay later / installments', 'icon' => 'fa-calendar-days', 'desc' => 'Split a big bill into 2-3 installments. The technician gets the full amount in their wallet.', 'who' => 'Customer', 'page' => 'admin/nf-paylater.php'],
+        'corporate' => ['title' => 'Corporate accounts', 'icon' => 'fa-building', 'desc' => 'Offices / shops: a monthly bill to the company for employees’ orders.', 'who' => 'Customer', 'page' => 'admin/nf-corporate.php'],
+        'whatsapp' => ['title' => 'WhatsApp booking + updates', 'icon' => 'fa-whatsapp', 'brand' => true, 'desc' => 'Booking button on WhatsApp, order updates on WhatsApp, incoming messages in admin.', 'who' => 'Customer', 'page' => 'admin/nf-whatsapp.php', 'needs' => 'WhatsApp Cloud API or Twilio keys (Admin > Integrations) to send updates'],
+        'training' => ['title' => 'Training videos + test', 'icon' => 'fa-graduation-cap', 'desc' => 'A new technician watches videos and passes a test before being verified.', 'who' => 'Technician', 'page' => 'admin/nf-training.php'],
+        'sos' => ['title' => 'SOS / safety button', 'icon' => 'fa-triangle-exclamation', 'desc' => 'For both customer and technician: alert to admin + family.', 'who' => 'Customer + Technician', 'page' => 'admin/sos.php', 'setting' => 'sos_enabled', 'default' => '1'],
+        'cities' => ['title' => 'City-based fares', 'icon' => 'fa-city', 'desc' => 'A separate fare for each city, a panel to add new cities.', 'who' => 'Customer', 'page' => 'admin/nf-cities.php'],
+        'earnings' => ['title' => 'Live earning + daily target', 'icon' => 'fa-chart-line', 'desc' => 'Technician earnings for today/week/month and a daily target.', 'who' => 'Technician', 'page' => 'admin/nf-earnings.php'],
+        'favourite' => ['title' => 'Favourite technician', 'icon' => 'fa-heart', 'desc' => 'The customer can call their favourite technician again (the request goes to them first).', 'who' => 'Customer + Technician', 'page' => 'admin/nf-favourites.php'],
+        'heatmap' => ['title' => 'Orders heatmap', 'icon' => 'fa-fire', 'desc' => 'Which area has the most orders: on the map.', 'who' => 'Admin', 'page' => 'admin/nf-heatmap.php'],
+        'daily_report' => ['title' => 'Daily report (email/WhatsApp)', 'icon' => 'fa-envelope-open-text', 'desc' => 'Every night, a summary of orders, earnings and technicians to admin.', 'who' => 'Admin', 'page' => 'admin/nf-daily-report.php', 'needs' => 'SMTP (config) for email, or WhatsApp keys'],
+        'attendance' => ['title' => 'Attendance + online hours', 'icon' => 'fa-user-clock', 'desc' => 'How many hours a technician was online and how many days they worked.', 'who' => 'Technician', 'page' => 'admin/nf-attendance.php'],
+        'loyalty' => ['title' => 'Loyalty points', 'icon' => 'fa-coins', 'desc' => 'Points on every order, turn points into wallet money.', 'who' => 'Customer', 'page' => 'admin/nf-loyalty.php'],
+        'fraud' => ['title' => 'Fake order / fraud alert', 'icon' => 'fa-user-secret', 'desc' => 'Repeated cancels, very fast "complete", orders between the same pair: alert to admin.', 'who' => 'Admin', 'page' => 'admin/nf-fraud.php'],
     ];
 }
 
@@ -62,7 +62,7 @@ function feature_set(string $key, bool $on): void
 function feature_require(string $key): void
 {
     if (!feature_on($key)) {
-        flash('error', 'Ye feature abhi band hai.');
+        flash('error', 'This feature is off right now.');
         $me = auth();
         redirect(home_for($me['type'] ?? 'customer'));
     }
@@ -79,7 +79,7 @@ function nf_admin_bar(string $key): string
         . '<p class="text-sm text-slate-600">' . e($f['desc']) . ' <span class="text-xs font-bold text-slate-400">(' . e($f['who']) . ')</span></p>'
         . (!empty($f['needs']) ? '<p class="mt-1 text-xs font-bold text-amber-700"><i class="fa-solid fa-key"></i> ' . e($f['needs']) . '</p>' : '') . '</div>'
         . '<form method="post" action="' . e(url('admin/features.php')) . '">' . csrf_field() . '<input type="hidden" name="key" value="' . e($key) . '"><input type="hidden" name="on" value="' . ($on ? '0' : '1') . '"><input type="hidden" name="back" value="' . e($f['page']) . '">'
-        . '<button class="btn ' . ($on ? 'btn-light' : 'btn-green') . ' !py-2">' . ($on ? 'Band karein' : 'ON karein') . '</button></form></div>';
+        . '<button class="btn ' . ($on ? 'btn-light' : 'btn-green') . ' !py-2">' . ($on ? 'Turn off' : 'Turn ON') . '</button></form></div>';
     return $html;
 }
 
@@ -292,10 +292,10 @@ function bj_seed_v4(): void
     // ---- AMC plans
     if ((int)q_val('SELECT COUNT(*) FROM nf_amc_plans') === 0) {
         $st = db()->prepare('INSERT INTO nf_amc_plans (name, category_id, price, months, visits, discount_percent, description, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-        $st->execute(['AC Care: Saal bhar', nf_cat_id('AC'), 6000, 12, 4, 20, "Saal mein 4 AC service visits\nHar visit par 20% discount\nGas check aur filter safai shamil", 1]);
-        $st->execute(['AC Summer Pack (3 mahine)', nf_cat_id('AC'), 2500, 3, 2, 15, "Garmiyon ke 3 mahine\n2 visits, 15% discount", 2]);
-        $st->execute(['Plumbing Mahana', nf_cat_id('Plumb'), 1200, 1, 2, 25, "Mahine mein 2 visits\nLeakage aur fitting par 25% off", 3]);
-        $st->execute(['Ghar ki Bijli: 6 mahine', nf_cat_id('Electric'), 3000, 6, 3, 20, "6 mahine mein 3 electrician visits\nWiring check, 20% off", 4]);
+        $st->execute(['AC Care: Full year', nf_cat_id('AC'), 6000, 12, 4, 20, "4 AC service visits a year\n20% discount on every visit\nGas check and filter cleaning included", 1]);
+        $st->execute(['AC Summer Pack (3 months)', nf_cat_id('AC'), 2500, 3, 2, 15, "3 summer months\n2 visits, 15% discount", 2]);
+        $st->execute(['Plumbing Monthly', nf_cat_id('Plumb'), 1200, 1, 2, 25, "2 visits a month\n25% off on leakage and fitting", 3]);
+        $st->execute(['Home Electric: 6 months', nf_cat_id('Electric'), 3000, 6, 3, 20, "3 electrician visits in 6 months\nWiring check, 20% off", 4]);
     }
     // ---- spare parts
     if ((int)q_val('SELECT COUNT(*) FROM nf_parts') === 0) {
@@ -312,24 +312,24 @@ function bj_seed_v4(): void
     // ---- training
     if ((int)q_val('SELECT COUNT(*) FROM nf_training_videos') === 0) {
         $st = db()->prepare('INSERT INTO nf_training_videos (title, url, minutes, sort_order) VALUES (?, ?, ?, ?)');
-        $st->execute(['BulaoJi app kaise chalayein (online, offer, job)', 'https://www.youtube.com/results?search_query=service+app+technician+guide+urdu', 6, 1]);
-        $st->execute(['Customer se achha rawaiya aur waqt ki pabandi', 'https://www.youtube.com/results?search_query=customer+service+skills+urdu', 5, 2]);
-        $st->execute(['Hifazat: bijli aur gas ka kaam safe tareeqe se', 'https://www.youtube.com/results?search_query=electrical+safety+tips+urdu', 8, 3]);
-        $st->execute(['Before / after photo aur payment ka tareeqa', 'https://www.youtube.com/results?search_query=technician+job+photos+before+after', 4, 4]);
+        $st->execute(['How to use the BulaoJi app (online, offer, job)', 'https://www.youtube.com/results?search_query=service+app+technician+guide+urdu', 6, 1]);
+        $st->execute(['Good behaviour with customers and being on time', 'https://www.youtube.com/results?search_query=customer+service+skills+urdu', 5, 2]);
+        $st->execute(['Safety: doing electrical and gas work safely', 'https://www.youtube.com/results?search_query=electrical+safety+tips+urdu', 8, 3]);
+        $st->execute(['Before / after photos and how payment works', 'https://www.youtube.com/results?search_query=technician+job+photos+before+after', 4, 4]);
     }
     if ((int)q_val('SELECT COUNT(*) FROM nf_training_questions') === 0) {
         $st = db()->prepare('INSERT INTO nf_training_questions (question, options, correct) VALUES (?, ?, ?)');
         foreach ([
-            ['Customer ke ghar pohanch kar sab se pehle kya karein?', ['App mein "Pohanch gaya" dabayein aur salam karein', 'Foran kaam shuru kar dein', 'Customer ko call kar ke bahar bulayein'], 0],
-            ['Kaam shuru karne se pehle app kya maangti hai?', ['Customer ka CNIC', '"Before" photo', 'Kuch nahi'], 1],
-            ['Customer qeemat par bargain kare to?', ['Gussa karein', 'App mein apni qeemat bhejein (offer)', 'Order chhor kar chale jayein'], 1],
-            ['Platform fee kab ada karni hai?', ['Mahine ke aakhir mein', 'Har roz raat ko', 'Kabhi nahi'], 1],
-            ['Bijli ka kaam karte waqt sab se zaroori kya hai?', ['Main switch band karna', 'Jaldi karna', 'Dastane na pehnna'], 0],
-            ['Agar order ke dauran khatra ho to?', ['App mein SOS button dabayein', 'Kuch na karein', 'App band kar dein'], 0],
-            ['Customer ka phone number kisi aur ko dena?', ['Theek hai', 'Bilkul nahi, privacy ka khayal rakhein', 'Sirf dosto ko'], 1],
-            ['Kaam mukammal hone par app mein kya karein?', ['"After" photo lagayein aur "Complete" dabayein', 'Seedha chale jayein', 'Customer ko kahein khud complete kare'], 0],
-            ['Customer warranty claim kare to?', ['Inkaar kar dein', 'Admin ki hidayat par muft dobara visit karein', 'Naye paise maangein'], 1],
-            ['Gas leakage ki boo aaye to?', ['Lighter jala kar check karein', 'Khidkiyan kholein, bijli ke switch na chheden', 'Kaam jari rakhein'], 1],
+            ['What should you do first after reaching the customer’s home?', ['Tap "Arrived" in the app and greet the customer', 'Start the job right away', 'Call the customer and ask them to come outside'], 0],
+            ['What does the app ask for before starting the job?', ['The customer’s CNIC', '"Before" photo', 'Nothing'], 1],
+            ['What if the customer bargains on the price?', ['Get angry', 'Send your own price in the app (offer)', 'Leave the order and go away'], 1],
+            ['When must the platform fee be paid?', ['At the end of the month', 'Every night', 'Never'], 1],
+            ['What is most important when doing electrical work?', ['Turn off the main switch', 'Hurry', 'Not wearing gloves'], 0],
+            ['What if there is danger during an order?', ['Tap the SOS button in the app', 'Do nothing', 'Close the app'], 0],
+            ['Give the customer’s phone number to someone else?', ['OK', 'Absolutely not, respect privacy', 'Only to friends'], 1],
+            ['What should you do in the app when the job is completed?', ['Add the "After" photo and tap "Complete"', 'Just leave', 'Tell the customer to complete it themselves'], 0],
+            ['What if the customer makes a warranty claim?', ['Refuse', 'Do a free re-visit as instructed by admin', 'Ask for new money'], 1],
+            ['What if you smell a gas leak?', ['Light a lighter to check', 'Open the windows, do not touch electrical switches', 'Keep working'], 1],
         ] as $q) {
             $st->execute([$q[0], json_encode($q[1], JSON_UNESCAPED_UNICODE), $q[2]]);
         }
@@ -353,7 +353,7 @@ function bj_seed_v4(): void
     // ---- festival offers (only valid while the festival feature is ON)
     $fest = db()->prepare("INSERT IGNORE INTO promo_codes (code, title, discount_type, discount_value, max_discount, min_order, per_user_limit, starts_at, ends_at, festival, banner_color, status) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, 'active')");
     $y = (int)date('Y');
-    $fest->execute(['WINTER' . substr((string)$y, 2), 'Sardiyon ka offer: 10% off (max Rs 300)', 'percent', 10, 300, 800, date('Y-m-d 00:00:00'), $y . '-12-31 23:59:59', 'Winter offer', 'sky']);
+    $fest->execute(['WINTER' . substr((string)$y, 2), 'Winter offer: 10% off (max Rs 300)', 'percent', 10, 300, 800, date('Y-m-d 00:00:00'), $y . '-12-31 23:59:59', 'Winter offer', 'sky']);
     $fest->execute(['RAMZAN27', 'Ramzan Kareem: 15% off (max Rs 400)', 'percent', 15, 400, 1000, '2027-02-08 00:00:00', '2027-03-09 23:59:59', 'Ramzan', 'emerald']);
     $fest->execute(['EID27', 'Eid Mubarak! Rs 250 off', 'flat', 250, null, 1200, '2027-03-09 00:00:00', '2027-03-15 23:59:59', 'Eid ul Fitr', 'amber']);
     $fest->execute(['AZADI27', 'Jashn-e-Azadi: Rs 140 off', 'flat', 140, null, 700, '2027-08-10 00:00:00', '2027-08-15 23:59:59', '14 August', 'emerald']);
@@ -376,7 +376,7 @@ function nf_seed_demo(): void
             ]);
         }
     }
-    foreach ([['open', 'AC phir se pani tapka raha hai, 3 din pehle service hui thi'], ['approved', 'Nalka dobara leak ho gaya'], ['done', 'Switch board phir se spark kar raha tha']] as $i => [$st, $note]) {
+    foreach ([['open', 'AC is dripping water again, it was serviced 3 days ago'], ['approved', 'The tap is leaking again'], ['done', 'The switch board was sparking again']] as $i => [$st, $note]) {
         q('INSERT INTO nf_warranty_claims (booking_id, customer_id, note, status, is_demo, demo_name, created_at) VALUES (0, 0, ?, ?, 1, ?, ?)', [$note, $st, $names[$i + 3] . ' / ' . $techs[$i], date('Y-m-d H:i:s', $now - 3600 * (5 + $i * 30))]);
     }
     foreach (q('SELECT id, price FROM nf_parts ORDER BY id LIMIT 4')->fetchAll() as $i => $p) {
@@ -400,7 +400,7 @@ function nf_seed_demo(): void
         q('INSERT IGNORE INTO nf_corporate_invoices (corporate_id, month, amount, orders, status, paid_at, is_demo) VALUES (?, ?, ?, ?, ?, ?, 1)', [$cid, date('Y-m', strtotime('first day of last month')), 18400 + $i * 7300, 9 + $i * 4, 'paid', date('Y-m-05 11:00:00')]);
         q('INSERT IGNORE INTO nf_corporate_invoices (corporate_id, month, amount, orders, status, is_demo) VALUES (?, ?, ?, ?, ?, 1)', [$cid, date('Y-m'), 9600 + $i * 2500, 5 + $i * 2, 'unpaid']);
     }
-    foreach ([['in', '03001112233', 'Ali', 'Assalam o alaikum, mujhe kal subah AC service chahiye, DHA phase 6', 0], ['in', '03214445566', 'Mariam', 'Bathroom mein pani leak ho raha hai, plumber bhej dein', 0], ['out', '03001112233', 'Ali', 'BulaoJi: Technician aa raha hai. Qeemat tay: Rs 1,800. Live location: bulaoji link', 1], ['in', '03335556677', 'Faisal', 'Gaari ki battery down hai, Gulberg', 1]] as $i => $w) {
+    foreach ([['in', '03001112233', 'Ali', 'Hello, I need AC service tomorrow morning, DHA phase 6', 0], ['in', '03214445566', 'Mariam', 'Water is leaking in the bathroom, please send a plumber', 0], ['out', '03001112233', 'Ali', 'BulaoJi: Technician is on the way. Agreed price: Rs 1,800. Live location: bulaoji link', 1], ['in', '03335556677', 'Faisal', 'Car battery is down, Gulberg', 1]] as $i => $w) {
         q('INSERT INTO nf_wa_log (direction, phone, name, body, status, handled, is_demo, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)', [$w[0], $w[1], $w[2], $w[3], $w[0] === 'out' ? 'sent' : 'received', $w[4], date('Y-m-d H:i:s', $now - 1800 * ($i + 1))]);
     }
     foreach ($techs as $i => $t) {
@@ -420,15 +420,15 @@ function nf_seed_demo(): void
             q('INSERT INTO nf_tech_sessions (technician_id, started_at, last_ping, ended_at, is_demo, demo_name) VALUES (0, ?, ?, ?, 1, ?)', [date('Y-m-d H:i:s', $start), date('Y-m-d H:i:s', $end), date('Y-m-d H:i:s', $end), $t]);
         }
     }
-    foreach ([[120, 'earn', 'Order par points'], [85, 'earn', 'Order par points'], [-200, 'redeem', 'Rs 200 wallet mein'], [60, 'earn', 'Order par points'], [50, 'admin', 'Eid bonus']] as $i => $l) {
+    foreach ([[120, 'earn', 'Points for order'], [85, 'earn', 'Points for order'], [-200, 'redeem', 'Rs 200 to wallet'], [60, 'earn', 'Points for order'], [50, 'admin', 'Eid bonus']] as $i => $l) {
         q('INSERT INTO nf_loyalty_tx (customer_id, points, kind, booking_id, note, is_demo, demo_name, created_at) VALUES (0, ?, ?, ?, ?, 1, ?, ?)', [$l[0], $l[1], 900000 + $i, $l[2], $names[$i % 4], date('Y-m-d H:i:s', $now - 7200 * ($i + 1))]);
     }
     foreach ([
-        ['cancel_spree', 'high', 'customer', 'Usman Tariq', '24 ghante mein 4 orders cancel kiye.'],
-        ['fast_complete', 'medium', 'technician', 'Rizwan (Mechanic)', 'Order accept hone ke 2 minute baad "complete" kar diya.'],
-        ['pair_repeat', 'high', 'technician', 'Shahid (Tyre)', 'Same customer (Hamza Ali) ke saath 7 din mein 4 orders, har order par promo.'],
-        ['far_arrived', 'medium', 'technician', 'Kashif (Plumber)', '"Pohanch gaya" dabaya jab ke customer se 6.3 km door tha.'],
-        ['request_flood', 'low', 'customer', 'Fatima Noor', '1 ghante mein 6 requests.'],
+        ['cancel_spree', 'high', 'customer', 'Usman Tariq', 'Cancelled 4 orders in 24 hours.'],
+        ['fast_complete', 'medium', 'technician', 'Rizwan (Mechanic)', 'Marked "complete" 2 minutes after accepting the order.'],
+        ['pair_repeat', 'high', 'technician', 'Shahid (Tyre)', '4 orders with the same customer (Hamza Ali) in 7 days, a promo on every order.'],
+        ['far_arrived', 'medium', 'technician', 'Kashif (Plumber)', 'Tapped "Arrived" while 6.3 km away from the customer.'],
+        ['request_flood', 'low', 'customer', 'Fatima Noor', '6 requests in 1 hour.'],
     ] as $i => $f) {
         q('INSERT INTO nf_fraud_alerts (rule, severity, subject_type, subject_name, details, status, is_demo, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)', [$f[0], $f[1], $f[2], $f[3], $f[4], $i === 4 ? 'reviewed' : 'open', date('Y-m-d H:i:s', $now - 5400 * ($i + 1))]);
     }
@@ -453,7 +453,7 @@ function amc_activate(int $subId, string $via): void
     }
     q("UPDATE nf_amc_subs SET status = 'active', paid_via = ?, starts_at = NOW(), ends_at = NOW() + INTERVAL ? MONTH WHERE id = ?", [$via, max(1, (int)$s['months']), $subId]);
     if ($s['customer_id']) {
-        notify('customer', (int)$s['customer_id'], $s['name'] . ' active ✅', $s['visits_total'] . ' visits, har visit par discount. Request daalte waqt khud lag jayega.', 'customer/amc.php', 'payment');
+        notify('customer', (int)$s['customer_id'], $s['name'] . ' active ✅', $s['visits_total'] . ' visits, a discount on every visit. It applies automatically when you post a request.', 'customer/amc.php', 'payment');
     }
 }
 
@@ -514,7 +514,7 @@ function nf_before_complete(int $bookingId): void
             $amt = $k === $n ? $due - $per * ($n - 1) : $per;
             q('INSERT INTO nf_paylater_inst (plan_id, n, amount, due_date) VALUES (?, ?, ?, ?)', [$pid, $k, $amt, date('Y-m-d', strtotime('+' . (($k - 1) * 30 + 3) . ' days'))]);
         }
-        notify('customer', (int)$b['customer_id'], 'Pay later: ' . $n . ' qistein', money($due) . ' ki ' . $n . ' qistein ban gayin. Pehli qist ' . date('d M', strtotime('+3 days')) . ' tak.', 'customer/paylater.php', 'payment');
+        notify('customer', (int)$b['customer_id'], 'Pay later: ' . $n . ' installments', money($due) . ' split into ' . $n . ' installments. First installment due by ' . date('d M', strtotime('+3 days')) . '.', 'customer/paylater.php', 'payment');
     }
 }
 
@@ -525,12 +525,12 @@ function paylater_pay_from_wallet(int $instId, int $customerId): float
     try {
         $i = q_one('SELECT i.*, p.customer_id, p.booking_id FROM nf_paylater_inst i JOIN nf_paylater p ON p.id = i.plan_id WHERE i.id = ? AND p.customer_id = ? AND p.is_demo = 0 FOR UPDATE', [$instId, $customerId]);
         if (!$i || $i['paid_at']) {
-            throw new RuntimeException('Ye qist pehle hi ada ho chuki hai.');
+            throw new RuntimeException('This installment has already been paid.');
         }
         if (wallet_balance('customer', $customerId) < (float)$i['amount']) {
-            throw new RuntimeException('Wallet mein ' . money($i['amount']) . ' nahi. Pehle wallet top-up karein.');
+            throw new RuntimeException(money($i['amount']) . ' is not in your wallet. Top up your wallet first.');
         }
-        q('INSERT INTO wallet_tx (owner_type, owner_id, amount, kind, booking_id, note) VALUES (?, ?, ?, ?, ?, ?)', ['customer', $customerId, -(float)$i['amount'], 'paylater_' . $i['n'], $i['booking_id'], 'Qist ' . $i['n'] . ' (order #' . $i['booking_id'] . ')']);
+        q('INSERT INTO wallet_tx (owner_type, owner_id, amount, kind, booking_id, note) VALUES (?, ?, ?, ?, ?, ?)', ['customer', $customerId, -(float)$i['amount'], 'paylater_' . $i['n'], $i['booking_id'], 'Installment ' . $i['n'] . ' (order #' . $i['booking_id'] . ')']);
         q("UPDATE nf_paylater_inst SET paid_at = NOW(), paid_via = 'wallet' WHERE id = ?", [$instId]);
         paylater_refresh((int)$i['plan_id']);
         $pdo->commit();
@@ -569,7 +569,7 @@ function wa_text(string $phone, string $text, ?int $bookingId = null): bool
             $ok = $st >= 200 && $st < 300;
             $err = (string)(json_decode($res, true)['error']['message'] ?? '');
         } else {
-            $err = 'WhatsApp keys set nahi (Admin > Integrations)';
+            $err = 'WhatsApp keys are not set (App Settings > WhatsApp Cloud API)';
         }
     } catch (Throwable $e) {
         $err = $e->getMessage();
@@ -597,7 +597,7 @@ function nf_notify_hook(string $userType, int $userId, string $title, string $me
 function wa_booking_link(string $text = ''): string
 {
     $n = preg_replace('/\D/', '', (string)setting('contact_whatsapp', ''));
-    return 'https://wa.me/' . $n . '?text=' . rawurlencode($text ?: 'Assalam o alaikum, mujhe BulaoJi se service chahiye. Service: ___, Area: ___');
+    return 'https://wa.me/' . $n . '?text=' . rawurlencode($text ?: 'Hello, I need a service from BulaoJi. Service: ___, Area: ___');
 }
 
 // ====================================================================== 13. training
@@ -667,14 +667,14 @@ function daily_report_build(?string $date = null): array
     $d = $date ?: date('Y-m-d');
     $v = static fn(string $sql) => q_val($sql, [$d]) ?? 0;
     $stats = [
-        'Naye orders' => (int)$v('SELECT COUNT(*) FROM bookings WHERE DATE(created_at) = ?'),
-        'Mukammal' => (int)$v("SELECT COUNT(*) FROM bookings WHERE status = 'completed' AND DATE(completed_at) = ?"),
+        'New orders' => (int)$v('SELECT COUNT(*) FROM bookings WHERE DATE(created_at) = ?'),
+        'Completed' => (int)$v("SELECT COUNT(*) FROM bookings WHERE status = 'completed' AND DATE(completed_at) = ?"),
         'Cancel' => (int)$v("SELECT COUNT(*) FROM bookings WHERE status = 'cancelled' AND DATE(cancelled_at) = ?"),
-        'Expire (technician nahi mila)' => (int)$v("SELECT COUNT(*) FROM bookings WHERE status = 'expired' AND DATE(created_at) = ?"),
+        'Expired (no technician found)' => (int)$v("SELECT COUNT(*) FROM bookings WHERE status = 'expired' AND DATE(created_at) = ?"),
         'GMV' => money($v("SELECT COALESCE(SUM(final_price),0) FROM bookings WHERE status = 'completed' AND DATE(completed_at) = ?")),
         'Commission' => money($v("SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status = 'completed' AND DATE(completed_at) = ?")),
-        'Naye customers' => (int)$v("SELECT COUNT(*) FROM users WHERE role = 'customer' AND DATE(created_at) = ?"),
-        'Naye technicians' => (int)$v('SELECT COUNT(*) FROM technicians WHERE DATE(created_at) = ?'),
+        'New customers' => (int)$v("SELECT COUNT(*) FROM users WHERE role = 'customer' AND DATE(created_at) = ?"),
+        'New technicians' => (int)$v('SELECT COUNT(*) FROM technicians WHERE DATE(created_at) = ?'),
         'Complaints' => (int)$v('SELECT COUNT(*) FROM complaints WHERE DATE(created_at) = ?'),
         'SOS alerts' => (int)$v('SELECT COUNT(*) FROM sos_alerts WHERE DATE(created_at) = ?'),
     ];
@@ -686,7 +686,7 @@ function daily_report_build(?string $date = null): array
     if ($top) {
         $text .= "🏆 Top technicians:\n";
         foreach ($top as $i => $t) {
-            $text .= ($i + 1) . '. ' . $t['name'] . ' (' . $t['n'] . ' jobs, ' . money($t['s']) . ")\n";
+            $text .= ($i + 1) . '. '. $t['name'] . ' (' . $t['n'] . ' jobs, ' . money($t['s']) . ")\n";
         }
     }
     return ['date' => $d, 'stats' => $stats, 'top' => $top, 'text' => $text];
@@ -768,8 +768,8 @@ function fraud_flag(string $rule, string $severity, string $subjectType, int $su
 }
 
 const NF_FRAUD_RULES = [
-    'cancel_spree' => 'Baar baar cancel', 'fast_complete' => 'Bahut jaldi complete', 'pair_repeat' => 'Same customer-technician jodi',
-    'far_arrived' => 'Door se "pohanch gaya"', 'request_flood' => 'Bahut zyada requests', 'new_high_price' => 'Naya account, bahut zyada qeemat',
+    'cancel_spree' => 'Repeated cancels', 'fast_complete' => 'Completed too fast', 'pair_repeat' => 'Same customer-technician pair',
+    'far_arrived' => '"Arrived" from far away', 'request_flood' => 'Too many requests', 'new_high_price' => 'New account, very high price',
 ];
 
 // ====================================================================== lifecycle hooks (called from core/booking.php)
@@ -807,18 +807,18 @@ function nf_booking_created(int $id, int $customerId, array $data): void
     if (!empty($data['fav']) && feature_on('favourite')) {
         $b = q_one('SELECT preferred_technician_id, customer_price FROM bookings WHERE id = ?', [$id]);
         if ($b && $b['preferred_technician_id']) {
-            notify('technician', (int)$b['preferred_technician_id'], '❤️ Aap ke customer ne dobara bulaya!', 'Favourite customer ki request, offer ' . money($b['customer_price']) . '. Pehle aap ko mili hai.', 'technician/index.php', 'request');
+            notify('technician', (int)$b['preferred_technician_id'], '❤️ Your customer called you again!', 'Request from a favourite customer, offer ' . money($b['customer_price']) . '. You got it first.', 'technician/index.php', 'request');
         }
     }
     if (feature_on('fraud')) {
         $n = (int)q_val('SELECT COUNT(*) FROM bookings WHERE customer_id = ? AND created_at > NOW() - INTERVAL 1 HOUR', [$customerId]);
         if ($n > (int)setting('nf_fraud_requests_hour', 5)) {
-            fraud_flag('request_flood', 'low', 'customer', $customerId, $id, '1 ghante mein ' . $n . ' requests.');
+            fraud_flag('request_flood', 'low', 'customer', $customerId, $id, 'In 1 hour ' . $n . ' requests.');
         }
         $u = q_one('SELECT created_at FROM users WHERE id = ?', [$customerId]);
         $b = q_one('SELECT customer_price, suggested_price FROM bookings WHERE id = ?', [$id]);
         if ($u && strtotime($u['created_at']) > time() - 86400 && $b && (float)$b['suggested_price'] > 0 && (float)$b['customer_price'] > 3 * (float)$b['suggested_price']) {
-            fraud_flag('new_high_price', 'medium', 'customer', $customerId, $id, 'Aaj bana account, qeemat ' . money($b['customer_price']) . ' (suggested ' . money($b['suggested_price']) . ' ka 3 guna se zyada).');
+            fraud_flag('new_high_price', 'medium', 'customer', $customerId, $id, 'Account made today, price ' . money($b['customer_price']) . ' (suggested ' . money($b['suggested_price']) . ', more than 3x).');
         }
     }
 }
@@ -855,32 +855,32 @@ function nf_after_status(array $b, string $status, array $me): void
             if (feature_on('loyalty')) {
                 $pts = (int)floor((float)$fresh['final_price'] / 100) * max(0, (int)setting('nf_points_per_100', 5));
                 if ($pts > 0 && loyalty_add((int)$fresh['customer_id'], $pts, 'earn', $id, 'Order #' . $id)) {
-                    notify('customer', (int)$fresh['customer_id'], '+' . $pts . ' loyalty points 🪙', 'Order #' . $id . ' par points mil gaye. Points se wallet mein paise lein.', 'customer/loyalty.php', 'payment');
+                    notify('customer', (int)$fresh['customer_id'], '+' . $pts . ' loyalty points 🪙', 'Order #' . $id . ': points received. Turn points into wallet money.', 'customer/loyalty.php', 'payment');
                 }
             }
             if (feature_on('fraud') && $fresh['technician_id']) {
                 $mins = $fresh['accepted_at'] ? (time() - strtotime($fresh['accepted_at'])) / 60 : 999;
                 if ($mins < (int)setting('nf_fraud_fast_minutes', 5)) {
-                    fraud_flag('fast_complete', 'medium', 'technician', (int)$fresh['technician_id'], $id, 'Order accept hone ke ' . max(0, (int)round($mins)) . ' minute baad complete.');
+                    fraud_flag('fast_complete', 'medium', 'technician', (int)$fresh['technician_id'], $id, 'Completed ' . max(0, (int)round($mins)) . ' minutes after accepting the order.');
                 }
                 $pair = (int)q_val("SELECT COUNT(*) FROM bookings WHERE customer_id = ? AND technician_id = ? AND status = 'completed' AND completed_at > NOW() - INTERVAL 7 DAY", [$fresh['customer_id'], $fresh['technician_id']]);
                 if ($pair >= (int)setting('nf_fraud_pair_limit', 3) && !feature_on('favourite')) {
-                    fraud_flag('pair_repeat', 'high', 'technician', (int)$fresh['technician_id'], $id, 'Same customer ke saath 7 din mein ' . $pair . ' orders.');
+                    fraud_flag('pair_repeat', 'high', 'technician', (int)$fresh['technician_id'], $id, 'With the same customer in 7 days: ' . $pair . ' orders.');
                 } elseif ($pair >= (int)setting('nf_fraud_pair_limit', 3) + 2) {
-                    fraud_flag('pair_repeat', 'medium', 'technician', (int)$fresh['technician_id'], $id, 'Same customer ke saath 7 din mein ' . $pair . ' orders (favourite ho sakta hai, check karein).');
+                    fraud_flag('pair_repeat', 'medium', 'technician', (int)$fresh['technician_id'], $id, 'With the same customer in 7 days: ' . $pair . ' (could be a favourite, please check).');
                 }
             }
         }
         if ($status === 'cancelled' && $me['type'] === 'customer' && feature_on('fraud')) {
             $n = (int)q_val("SELECT COUNT(*) FROM bookings WHERE customer_id = ? AND status = 'cancelled' AND cancelled_by = 'customer' AND cancelled_at > NOW() - INTERVAL 1 DAY", [$b['customer_id']]);
             if ($n >= (int)setting('nf_fraud_cancel_limit', 3)) {
-                fraud_flag('cancel_spree', 'high', 'customer', (int)$b['customer_id'], $id, '24 ghante mein ' . $n . ' orders cancel kiye.');
+                fraud_flag('cancel_spree', 'high', 'customer', (int)$b['customer_id'], $id, 'In 24 hours ' . $n . ' orders cancelled.');
             }
         }
         if ($status === 'arrived' && feature_on('fraud') && $b['tech_lat'] !== null && $b['customer_lat'] !== null) {
             $km = distance_km((float)$b['tech_lat'], (float)$b['tech_lng'], (float)$b['customer_lat'], (float)$b['customer_lng']);
             if ($km > 2) {
-                fraud_flag('far_arrived', 'medium', 'technician', (int)$b['technician_id'], $id, '"Pohanch gaya" dabaya jab ke customer se ' . round($km, 1) . ' km door tha.');
+                fraud_flag('far_arrived', 'medium', 'technician', (int)$b['technician_id'], $id, 'Tapped "Arrived" while ' . round($km, 1) . ' km away from the customer.');
             }
         }
     } catch (Throwable $e) {
@@ -912,7 +912,7 @@ function nf_sidebar_items(): array
     $badges = nf_badges();
     $list = nf_list();
     $on = count(array_filter(array_keys($list), 'feature_on'));
-    $items = ['features' => ['fa-toggle-on', 'Sab features (on/off) · ' . $on . '/' . count($list), 'admin/features.php', 0]];
+    $items = ['features' => ['fa-toggle-on', 'All features (on/off) · ' . $on . '/' . count($list), 'admin/features.php', 0]];
     foreach ($list as $k => $f) {
         $items['nf-' . $k] = [!empty($f['brand']) ? 'fa-brands ' . $f['icon'] : $f['icon'], $f['title'], $f['page'], $badges[$k] ?? 0, !feature_on($k)];
     }
@@ -939,7 +939,7 @@ function nf_save_settings(array $keys): void
         }
         set_setting($k, $v);
     }
-    flash('ok', 'Settings save ho gayi.');
+    flash('ok', 'Settings saved.');
 }
 
 /** Small settings form used on feature pages. $fields: key => [label, type, hint] */
@@ -985,12 +985,12 @@ function nf_app_links(string $role): array
 {
     $l = [];
     if ($role === 'customer') {
-        if (feature_on('amc')) $l[] = ['fa-file-contract', 'Mahana packages', 'customer/amc.php'];
-        if (feature_on('favourite')) $l[] = ['fa-heart', 'Mere favourite', 'customer/favourites.php'];
+        if (feature_on('amc')) $l[] = ['fa-file-contract', 'Monthly packages', 'customer/amc.php'];
+        if (feature_on('favourite')) $l[] = ['fa-heart', 'My favourites', 'customer/favourites.php'];
         if (feature_on('loyalty')) $l[] = ['fa-coins', 'Loyalty points', 'customer/loyalty.php'];
-        if (feature_on('paylater')) $l[] = ['fa-calendar-days', 'Meri qistein', 'customer/paylater.php'];
+        if (feature_on('paylater')) $l[] = ['fa-calendar-days', 'My installments', 'customer/paylater.php'];
     } else {
-        if (feature_on('earnings') || feature_on('attendance')) $l[] = ['fa-chart-line', 'Meri kamai', 'technician/earnings.php'];
+        if (feature_on('earnings') || feature_on('attendance')) $l[] = ['fa-chart-line', 'My earnings', 'technician/earnings.php'];
         if (feature_on('parts')) $l[] = ['fa-gears', 'Spare parts', 'technician/parts.php'];
         if (feature_on('training')) $l[] = ['fa-graduation-cap', 'Training', 'technician/training.php'];
     }

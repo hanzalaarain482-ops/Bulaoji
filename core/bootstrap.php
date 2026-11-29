@@ -467,6 +467,7 @@ function api_auth($roles): array
 // ---------------------------------------------------------------- booting
 require_once BJ_CORE . '/migrate.php';
 require_once BJ_CORE . '/integrations.php';
+require_once BJ_CORE . '/i18n.php';
 require_once BJ_CORE . '/features.php';
 require_once BJ_CORE . '/newfeatures.php';
 require_once BJ_CORE . '/notify.php';
@@ -477,6 +478,7 @@ require_once BJ_CORE . '/upload.php';
 require_once BJ_CORE . '/booking.php';
 require_once BJ_CORE . '/auth-helpers.php';
 require_once BJ_CORE . '/account-delete.php';
+require_once BJ_CORE . '/app-settings.php';
 require_once BJ_CORE . '/layout/common.php';
 require_once BJ_CORE . '/home-render.php';
 

@@ -4,7 +4,7 @@ $page = q_one("SELECT * FROM cms_pages WHERE slug = ? AND (status = 'published' 
 if (!$page) {
     http_response_code(404);
     public_header('Page not found', $active);
-    echo '<div class="mx-auto max-w-xl px-4 py-24 text-center"><h1 class="text-3xl font-extrabold text-ink">Page nahi mila</h1><a class="btn btn-primary mt-6" href="' . e(url('index.php')) . '">Home</a></div>';
+    echo '<div class="mx-auto max-w-xl px-4 py-24 text-center"><h1 class="text-3xl font-extrabold text-ink">Page not found</h1><a class="btn btn-primary mt-6" href="' . e(url('index.php')) . '">Home</a></div>';
     public_footer();
     exit;
 }

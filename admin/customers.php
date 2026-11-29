@@ -15,7 +15,7 @@ $total = (int)q_val("SELECT COUNT(*) FROM users WHERE $w", $params);
 $p = paginate($total, 30);
 $rows = q("SELECT u.*, (SELECT COUNT(*) FROM bookings b WHERE b.customer_id = u.id) orders, (SELECT COALESCE(SUM(final_price),0) FROM bookings b WHERE b.customer_id = u.id AND b.status='completed') spent FROM users u WHERE $w ORDER BY id DESC LIMIT {$p['limit']} OFFSET {$p['offset']}", $params)->fetchAll();
 admin_header('Customers', 'customers');
-admin_card_start("Customers ($total)", '<form class="flex gap-2"><input class="field !w-56 !py-2" name="q" value="' . e(input('q')) . '" placeholder="Naam, phone, email"><button class="btn btn-dark !py-2">Search</button></form>');
+admin_card_start("Customers ($total)", '<form class="flex gap-2"><input class="field !w-56 !py-2" name="q" value="' . e(input('q')) . '" placeholder="Name, phone, email"><button class="btn btn-dark !py-2">Search</button></form>');
 ?>
 <div class="overflow-x-auto"><table class="tbl"><tr><th>Name</th><th>Phone</th><th>Email</th><th>Orders</th><th>Spent</th><th>Joined</th><th>Status</th><th></th></tr>
 <?php foreach ($rows as $u): ?><tr><td class="font-bold"><?= e($u['name']) ?></td><td><?= e($u['phone']) ?></td><td><?= e($u['email']) ?></td><td><a class="underline" href="<?= e(url('admin/bookings.php?q=' . urlencode($u['phone']))) ?>"><?= (int)$u['orders'] ?></a></td><td><?= money($u['spent']) ?></td><td class="text-slate-500"><?= e(date('d M Y', strtotime($u['created_at']))) ?></td><td><?= e($u['status']) ?></td>

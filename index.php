@@ -7,14 +7,14 @@ $sections = q('SELECT * FROM home_sections WHERE ' . ($preview ? '1' : 'is_activ
 public_header(setting('site_name', 'BulaoJi') . ' - ' . setting('tagline'), 'home', ['preview' => $preview]);
 foreach ($sections as $s) {
     if ($preview && !(int)$s['is_active']) {
-        echo '<div class="bg-slate-800 py-1 text-center text-xs font-bold text-white">Hidden section (sirf preview mein)</div>';
+        echo '<div class="bg-slate-800 py-1 text-center text-xs font-bold text-white">Hidden section (only in preview)</div>';
     }
     render_home_section($s, $preview);
 }
 $posts = q("SELECT slug, title, excerpt, cover_image, published_at FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC LIMIT 3")->fetchAll();
 if ($posts): ?>
 <section class="mx-auto max-w-6xl px-4 py-16">
-  <div class="flex items-end justify-between"><h2 class="text-3xl font-extrabold text-ink">Blog se</h2><a href="<?= e(url('blog.php')) ?>" class="font-bold text-ink underline">Sab parhein</a></div>
+  <div class="flex items-end justify-between"><h2 class="text-3xl font-extrabold text-ink">From the blog</h2><a href="<?= e(url('blog.php')) ?>" class="font-bold text-ink underline">Read all</a></div>
   <div class="mt-8 grid gap-5 md:grid-cols-3">
     <?php foreach ($posts as $p): ?>
       <a href="<?= e(url('post.php?slug=' . urlencode($p['slug']))) ?>" class="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100 transition hover:shadow-xl">

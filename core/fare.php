@@ -97,15 +97,15 @@ function eta_minutes(float $km): int
 function booking_status_label(string $status): array
 {
     $map = [
-        'searching' => ['Technician dhoond rahe hain', 'bg-amber-100 text-amber-800'],
+        'searching' => ['Looking for technicians', 'bg-amber-100 text-amber-800'],
         'booked' => ['Scheduled (confirm)', 'bg-sky-100 text-sky-800'],
         'pending' => ['Pending', 'bg-amber-100 text-amber-800'],
-        'accepted' => ['Technician aa raha hai', 'bg-blue-100 text-blue-800'],
-        'arrived' => ['Technician pohanch gaya', 'bg-indigo-100 text-indigo-800'],
-        'in_progress' => ['Kaam jari hai', 'bg-violet-100 text-violet-800'],
-        'completed' => ['Mukammal', 'bg-emerald-100 text-emerald-800'],
+        'accepted' => ['Technician is on the way', 'bg-blue-100 text-blue-800'],
+        'arrived' => ['Technician has arrived', 'bg-indigo-100 text-indigo-800'],
+        'in_progress' => ['Work in progress', 'bg-violet-100 text-violet-800'],
+        'completed' => ['Completed', 'bg-emerald-100 text-emerald-800'],
         'cancelled' => ['Cancelled', 'bg-rose-100 text-rose-800'],
-        'expired' => ['Koi technician nahi mila', 'bg-slate-200 text-slate-700'],
+        'expired' => ['No technician found', 'bg-slate-200 text-slate-700'],
     ];
     return $map[$status] ?? [ucfirst(str_replace('_', ' ', $status)), 'bg-slate-100 text-slate-700'];
 }

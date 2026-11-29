@@ -6,9 +6,9 @@ session_write_close();
 $action = input('action', 'feed');
 $tech = q_one('SELECT * FROM technicians WHERE id = ?', [$me['id']]);
 if (!$tech) {
-    json_fail('Account nahi mila', 404);
+    json_fail('Account not found', 404);
 }
-$blocked = $tech['status'] !== 'approved' ? 'Aap ka account abhi approve nahi hua.' : ((int)$tech['fee_suspended'] === 1 ? BJ_FEE_SUSPEND_MESSAGE : null);
+$blocked = $tech['status'] !== 'approved' ? 'Your account is not approved yet.' : ((int)$tech['fee_suspended'] === 1 ? BJ_FEE_SUSPEND_MESSAGE : null);
 
 try {
     switch ($action) {
@@ -84,15 +84,15 @@ try {
                 ? q_one("SELECT * FROM bookings WHERE id = ? AND status = 'searching'", [input_int('booking_id')])
                 : q_one("SELECT * FROM bookings WHERE id = ? AND status = 'searching' AND category_id = ?", [input_int('booking_id'), $tech['category_id']]);
             if (!$b) {
-                json_fail('Ye request ab available nahi.');
+                json_fail('This request is no longer available.');
             }
             $laterJob = $b['scheduled_at'] && strtotime($b['scheduled_at']) > time() + 2 * 3600;
             if (!$laterJob && technician_active_job($me['id'])) {
-                json_fail('Pehle apna current order mukammal karein.');
+                json_fail('Complete your current order first.');
             }
             $price = input_int('price');
             if ($price < 50 || $price > max(1000, (float)$b['customer_price'] * 5)) {
-                json_fail('Sahi qeemat likhein.');
+                json_fail('Enter a valid price.');
             }
             $km = $tech['current_lat'] !== null ? distance_km((float)$tech['current_lat'], (float)$tech['current_lng'], (float)$b['customer_lat'], (float)$b['customer_lng']) : null;
             q("INSERT INTO booking_offers (booking_id, technician_id, tech_price, last_by, status, distance_km, eta_min)
@@ -100,7 +100,7 @@ try {
                ON DUPLICATE KEY UPDATE tech_price = VALUES(tech_price), last_by = 'technician', status = 'pending', distance_km = VALUES(distance_km), eta_min = VALUES(eta_min)", [
                 $b['id'], $me['id'], $price, $km !== null ? round($km, 2) : null, $km !== null ? eta_minutes($km) : null,
             ]);
-            notify('customer', (int)$b['customer_id'], 'Naya offer: ' . money($price), $tech['name'] . ($km !== null ? ' (' . round($km, 1) . ' km, ' . eta_minutes($km) . ' min)' : '') . ' aana chahta hai.', 'customer/ride.php?id=' . $b['id'], 'offer');
+            notify('customer', (int)$b['customer_id'], 'New offer: ' . money($price), $tech['name'] . ($km !== null ? ' (' . round($km, 1) . ' km, ' . eta_minutes($km) . ' min)' : '') . ' wants to come.', 'customer/ride.php?id=' . $b['id'], 'offer');
             json_out(['ok' => true]);
 
         case 'accept_counter':
@@ -109,7 +109,7 @@ try {
             }
             $o = q_one("SELECT * FROM booking_offers WHERE id = ? AND technician_id = ?", [input_int('offer_id'), $me['id']]);
             if (!$o) {
-                json_fail('Offer nahi mila.');
+                json_fail('Offer not found.');
             }
             booking_assign((int)$o['booking_id'], (int)$o['id'], 'technician');
             json_out(['ok' => true, 'redirect' => url('technician/job.php?id=' . $o['booking_id'])]);
@@ -123,22 +123,22 @@ try {
         case 'job':
             $b = booking_for(input_int('booking_id'), $me);
             if (!$b) {
-                json_fail('Order nahi mila', 404);
+                json_fail('Order not found', 404);
             }
             json_out(['ok' => true, 'state' => booking_state($b, $me)]);
 
         case 'photo':
             $b = booking_for(input_int('booking_id'), $me);
             if (!$b || !in_array($b['status'], ['accepted', 'arrived', 'in_progress'], true)) {
-                json_fail('Photo sirf chalte order par lag sakti hai.');
+                json_fail('Photos can only be added during an active order.');
             }
             $kind = input('kind') === 'after' ? 'after' : 'before';
             if ((int)q_val('SELECT COUNT(*) FROM booking_photos WHERE booking_id = ? AND kind = ?', [$b['id'], $kind]) >= 4) {
-                json_fail('Zyada se zyada 4 photos.');
+                json_fail('Maximum 4 photos.');
             }
             $path = save_upload('photo', 'public/jobs', BJ_IMAGE_TYPES, 8);
             if (!$path) {
-                json_fail('Photo chunein.');
+                json_fail('Choose a photo.');
             }
             q('INSERT INTO booking_photos (booking_id, kind, file_path) VALUES (?, ?, ?)', [$b['id'], $kind, $path]);
             json_out(['ok' => true, 'url' => upload_url($path), 'photos' => booking_state($b, $me)['photos']]);
@@ -146,7 +146,7 @@ try {
         case 'status':
             $b = booking_for(input_int('booking_id'), $me);
             if (!$b) {
-                json_fail('Order nahi mila', 404);
+                json_fail('Order not found', 404);
             }
             booking_set_status($b, input('status'), $me, input('reason'));
             json_out(['ok' => true]);
@@ -156,5 +156,5 @@ try {
     json_fail($e->getMessage());
 } catch (Throwable $e) {
     error_log('BulaoJi technician api: ' . $e->getMessage());
-    json_fail('Kuch ghalat ho gaya, dobara try karein.', 500);
+    json_fail('Something went wrong, please try again.', 500);
 }

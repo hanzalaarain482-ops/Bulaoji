@@ -20,22 +20,22 @@ app_header('Home', ['map' => true, 'bare' => true]);
   <?php if ($open): ?>
     <a href="<?= e(url('customer/ride.php?id=' . $open['id'])) ?>" class="mb-5 mt-2 flex items-center gap-4 rounded-3xl bg-ink p-4 text-white shadow-lg bj-in">
       <span class="relative grid h-12 w-12 place-items-center rounded-2xl bg-brand-400 text-ink"><i class="fa-solid fa-route"></i></span>
-      <span class="flex-1"><span class="block text-xs font-bold uppercase tracking-wider text-brand-300">Aap ka order chal raha hai</span><span class="block font-extrabold"><?= e(booking_status_label($open['status'])[0]) ?></span></span>
+      <span class="flex-1"><span class="block text-xs font-bold uppercase tracking-wider text-brand-300">Your order is in progress</span><span class="block font-extrabold"><?= e(booking_status_label($open['status'])[0]) ?></span></span>
       <i class="fa-solid fa-chevron-right"></i>
     </a>
   <?php endif; ?>
   <?php foreach ($upcoming as $u): ?>
     <a href="<?= e(url('customer/ride.php?id=' . $u['id'])) ?>" class="mb-3 mt-2 flex items-center gap-3 rounded-2xl bg-sky-50 p-3 ring-1 ring-sky-200">
       <span class="grid h-10 w-10 place-items-center rounded-xl bg-sky-500 text-white"><i class="fa-regular fa-calendar"></i></span>
-      <span class="flex-1"><span class="block text-sm font-extrabold text-ink"><?= e($u['category_name']) ?> · <?= e(schedule_label($u['scheduled_at'])) ?></span><span class="block text-xs font-bold text-sky-700"><?= $u['status'] === 'booked' ? 'Technician confirm' : 'Offers ka intezar' ?></span></span>
+      <span class="flex-1"><span class="block text-sm font-extrabold text-ink"><?= e($u['category_name']) ?> · <?= e(schedule_label($u['scheduled_at'])) ?></span><span class="block text-xs font-bold text-sky-700"><?= $u['status'] === 'booked' ? 'Technician confirm' : 'Waiting for offers' ?></span></span>
       <i class="fa-solid fa-chevron-right text-sky-400"></i>
     </a>
   <?php endforeach; ?>
   <div class="mt-3 flex items-start justify-between gap-3">
-    <div><h2 class="text-2xl font-extrabold text-ink">Salam, <?= e($first) ?> 👋</h2></div>
+    <div><h2 class="text-2xl font-extrabold text-ink">Hello, <?= e($first) ?> 👋</h2></div>
     <a href="<?= e(url('customer/wallet.php')) ?>" class="flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-xs font-extrabold text-white"><i class="fa-solid fa-wallet text-brand-400"></i><?= money($wallet) ?></a>
   </div>
-  <p class="text-slate-500">Aaj aap ko kya chahiye?</p>
+  <p class="text-slate-500">What do you need today?</p>
 
   <div class="mt-5 grid grid-cols-4 gap-3">
     <?php foreach ($cats as $c): ?>
@@ -47,11 +47,11 @@ app_header('Home', ['map' => true, 'bare' => true]);
   </div>
 
   <a href="<?= e(url('customer/request.php')) ?>" class="mt-6 flex items-center gap-3 rounded-2xl bg-slate-100 px-4 py-4 text-slate-500">
-    <i class="fa-solid fa-magnifying-glass text-ink"></i><span class="font-semibold">Kya masla hai? Request daalein…</span>
+    <i class="fa-solid fa-magnifying-glass text-ink"></i><span class="font-semibold">What is the problem? Post a request…</span>
   </a>
 
   <?php if (feature_on('whatsapp') && setting('contact_whatsapp')): ?>
-    <a href="<?= e(wa_booking_link()) ?>" target="_blank" rel="noopener" class="mt-3 flex items-center gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-800 ring-1 ring-emerald-200"><i class="fa-brands fa-whatsapp text-2xl text-emerald-600"></i><span class="flex-1 text-sm font-extrabold">WhatsApp par booking karein</span><i class="fa-solid fa-chevron-right text-emerald-400"></i></a>
+    <a href="<?= e(wa_booking_link()) ?>" target="_blank" rel="noopener" class="mt-3 flex items-center gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-800 ring-1 ring-emerald-200"><i class="fa-brands fa-whatsapp text-2xl text-emerald-600"></i><span class="flex-1 text-sm font-extrabold">Book on WhatsApp</span><i class="fa-solid fa-chevron-right text-emerald-400"></i></a>
   <?php endif; ?>
   <?php if ($nfLinks = nf_app_links('customer')): ?>
     <div class="mt-5 grid grid-cols-<?= max(2, min(4, count($nfLinks))) ?> gap-2">
@@ -62,7 +62,7 @@ app_header('Home', ['map' => true, 'bare' => true]);
     <div class="mt-5 overflow-hidden rounded-3xl bg-gradient-to-br <?= NF_BANNER_CLASSES[$fb['banner_color']] ?? NF_BANNER_CLASSES['emerald'] ?> p-5 text-white shadow-lg">
       <p class="text-xs font-bold uppercase tracking-widest text-white/80"><?= e($fb['festival']) ?> 🎉</p>
       <p class="mt-1 text-lg font-extrabold"><?= e($fb['title']) ?></p>
-      <div class="mt-3 flex items-center gap-2"><span class="bj-notr rounded-xl border-2 border-dashed border-white/70 px-3 py-1.5 font-mono text-lg font-extrabold"><?= e($fb['code']) ?></span><button type="button" class="rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-ink" onclick="navigator.clipboard&&navigator.clipboard.writeText('<?= e($fb['code']) ?>');BJ.toast('Code copy ho gaya: request par lagayein','ok')">Copy</button><?php if ($fb['ends_at']): ?><span class="ml-auto text-[11px] font-bold text-white/80"><?= e(date('d M', strtotime($fb['ends_at']))) ?> tak</span><?php endif; ?></div>
+      <div class="mt-3 flex items-center gap-2"><span class="bj-notr rounded-xl border-2 border-dashed border-white/70 px-3 py-1.5 font-mono text-lg font-extrabold"><?= e($fb['code']) ?></span><button type="button" class="rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-ink" onclick="navigator.clipboard&&navigator.clipboard.writeText('<?= e($fb['code']) ?>');BJ.toast('Code copied: use it on your request','ok')">Copy</button><?php if ($fb['ends_at']): ?><span class="ml-auto text-[11px] font-bold text-white/80"><?= e(date('d M', strtotime($fb['ends_at']))) ?> </span><?php endif; ?></div>
     </div>
   <?php endforeach; ?>
   <?php if ($promos): ?>
@@ -73,13 +73,13 @@ app_header('Home', ['map' => true, 'bare' => true]);
     </div>
   <?php else: ?>
     <div class="mt-6 overflow-hidden rounded-3xl bg-gradient-to-br from-ink to-ink-800 p-5 text-white">
-      <p class="text-xs font-bold uppercase tracking-widest text-brand-300">Apni qeemat, apni marzi</p>
-      <p class="mt-1 text-lg font-extrabold">Technician ka offer pasand nahi? Apna offer bhejein!</p>
+      <p class="text-xs font-bold uppercase tracking-widest text-brand-300">Your price, your choice</p>
+      <p class="mt-1 text-lg font-extrabold">Don’t like the technician’s offer? Send your own offer!</p>
     </div>
   <?php endif; ?>
 
   <?php if ($recent): ?>
-    <div class="mt-7 flex items-center justify-between"><h3 class="font-extrabold text-ink">Recent orders</h3><a class="text-sm font-bold text-slate-500" href="<?= e(url('customer/history.php')) ?>">Sab dekhein</a></div>
+    <div class="mt-7 flex items-center justify-between"><h3 class="font-extrabold text-ink">Recent orders</h3><a class="text-sm font-bold text-slate-500" href="<?= e(url('customer/history.php')) ?>">View all</a></div>
     <div class="mt-3 space-y-2">
       <?php foreach ($recent as $r): $link = in_array($r['status'], ['searching', 'booked', 'accepted', 'arrived', 'in_progress'], true) ? 'customer/ride.php?id=' : 'customer/order.php?id='; ?>
         <a href="<?= e(url($link . $r['id'])) ?>" class="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3">
@@ -102,7 +102,7 @@ app_header('Home', ['map' => true, 'bare' => true]);
     localStorage.setItem('bj_last_pos', JSON.stringify(p));
   }
   try { var last = JSON.parse(localStorage.getItem('bj_last_pos')); if (last) show(last); } catch (e) {}
-  function locate() { BJ.locateOnce().then(show).catch(function () { BJ.toast('Location on karein taa ke qareeb ke technician dikh sakein.', 'error'); }); }
+  function locate() { BJ.locateOnce().then(show).catch(function () { BJ.toast('Turn on location so nearby technicians can be shown.', 'error'); }); }
   document.getElementById('locate').onclick = locate;
   locate();
 })();

@@ -15,11 +15,11 @@ $rows = q("SELECT t.*, c.name cat,
     (SELECT COUNT(*) FROM bookings b WHERE b.technician_id = t.id AND b.status = 'completed') jobs,
     (SELECT COALESCE(SUM(CASE WHEN type='commission' THEN amount ELSE -amount END),0) FROM fee_ledger l WHERE l.technician_id = t.id) fee_due
     FROM technicians t LEFT JOIN categories c ON c.id = t.category_id WHERE $w ORDER BY (t.status = 'pending') DESC, t.id DESC LIMIT {$p['limit']} OFFSET {$p['offset']}", $params)->fetchAll();
-$tabs = ['' => 'Sab', 'pending' => 'Pending', 'approved' => 'Approved', 'online' => 'Online', 'fee_suspended' => 'Fee suspended', 'rejected' => 'Rejected', 'suspended' => 'Suspended', 'blocked' => 'Blocked'];
+$tabs = ['' => 'All', 'pending' => 'Pending', 'approved' => 'Approved', 'online' => 'Online', 'fee_suspended' => 'Fee suspended', 'rejected' => 'Rejected', 'suspended' => 'Suspended', 'blocked' => 'Blocked'];
 admin_header('Technicians', 'technicians');
 ?>
 <div class="mb-4 flex flex-wrap gap-2"><?php foreach ($tabs as $k => $l): ?><a href="?status=<?= e($k) ?>" class="rounded-full px-4 py-2 text-sm font-bold <?= $status === $k ? 'bg-ink text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200' ?>"><?= e($l) ?></a><?php endforeach; ?></div>
-<?php admin_card_start("Technicians ($total)", '<form class="flex gap-2"><input type="hidden" name="status" value="' . e($status) . '"><input class="field !w-56 !py-2" name="q" value="' . e(input('q')) . '" placeholder="Naam, phone, CNIC"><button class="btn btn-dark !py-2">Search</button></form>'); ?>
+<?php admin_card_start("Technicians ($total)", '<form class="flex gap-2"><input type="hidden" name="status" value="' . e($status) . '"><input class="field !w-56 !py-2" name="q" value="' . e(input('q')) . '" placeholder="Name, phone, CNIC"><button class="btn btn-dark !py-2">Search</button></form>'); ?>
 <div class="overflow-x-auto"><table class="tbl"><tr><th>Name</th><th>Service</th><th>Phone</th><th>Status</th><th>Jobs</th><th>Rating</th><th>Fee due</th><th>Joined</th><th></th></tr>
 <?php foreach ($rows as $t): $sc = ['pending' => 'bg-amber-100 text-amber-800', 'approved' => 'bg-emerald-100 text-emerald-800', 'rejected' => 'bg-rose-100 text-rose-800'][$t['status']] ?? 'bg-slate-200 text-slate-700'; ?>
 <tr><td class="font-bold"><?= e($t['name']) ?><?php if ($t['is_online'] && strtotime((string)$t['last_seen_at']) > time() - 600): ?> <span class="ml-1 inline-block h-2 w-2 rounded-full bg-emerald-500" title="Online"></span><?php endif; ?></td><td><?= e($t['cat']) ?></td><td><?= e($t['phone']) ?></td>

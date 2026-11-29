@@ -49,15 +49,15 @@ function check_password(string $given, string $stored, string $table, int $id): 
 function password_problem(string $pw): ?string
 {
     if (strlen($pw) < 8) {
-        return 'Password kam se kam 8 characters ka ho.';
+        return 'Password must be at least 8 characters.';
     }
     if (strlen($pw) > 72) {
-        return 'Password 72 characters se chhota rakhein.';
+        return 'Keep the password shorter than 72 characters.';
     }
     $common = ['password', '12345678', '123456789', '1234567890', 'qwertyui', 'qwerty123', 'admin123',
         '11111111', '00000000', 'iloveyou', 'password1', 'abc12345', 'bulaoji123', 'pakistan1'];
     if (in_array(strtolower($pw), $common, true)) {
-        return 'Ye password bahut aam hai. Mazboot password rakhein.';
+        return 'This password is too common. Use a strong password.';
     }
     return null;
 }
@@ -95,11 +95,11 @@ function spam_field(): string
 function spam_blocked(): ?string
 {
     if (!empty($_POST['website'])) {
-        return 'Request block ho gayi.';
+        return 'Request blocked.';
     }
     $last = (int)($_SESSION['last_public_form'] ?? 0);
     if (time() - $last < 30) {
-        return 'Thora intezar karein, phir dobara bhejein.';
+        return 'Please wait a moment, then send again.';
     }
     $_SESSION['last_public_form'] = time();
     return null;

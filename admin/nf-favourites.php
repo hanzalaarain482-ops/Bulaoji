@@ -20,13 +20,13 @@ if (!$top) {
 }
 admin_header('Favourite technicians', 'nf-favourites');
 echo nf_admin_bar('favourite');
-admin_card_start('Sab se zyada pasand kiye gaye'); ?>
-<div class="overflow-x-auto"><table class="tbl"><tr><th>Technician</th><th>Service</th><th>Rating</th><th>❤️ Favourite</th><th>Dobara bulaya</th><th>Order mila</th></tr>
+admin_card_start('Most popular'); ?>
+<div class="overflow-x-auto"><table class="tbl"><tr><th>Technician</th><th>Service</th><th>Rating</th><th>❤️ Favourite</th><th>Called again</th><th>Got order</th></tr>
 <?php foreach ($top as $t): ?><tr><td><?= $t['id'] ? '<a class="font-bold underline" href="' . e(url('admin/technician.php?id=' . $t['id'])) . '">' . e($t['name']) . '</a>' : e($t['name']) ?><?= nf_demo_badge($t) ?></td><td><?= e($t['cat']) ?></td><td><?= $t['rating_count'] ? number_format((float)$t['rating'], 1) : '—' ?></td><td class="font-extrabold"><?= (int)$t['favs'] ?></td><td><?= (int)$t['recalls'] ?></td><td><?= (int)$t['won'] ?></td></tr><?php endforeach; ?>
 </table></div>
 <?php admin_card_end(); admin_card_start('Settings');
-echo nf_settings_form(['nf_fav_wait_sec' => ['Favourite technician ko pehle kitne second', 'int', 'Is ke baad request baqi technicians ko bhi dikhti hai']]);
-?><p class="mt-3 text-xs text-slate-500">Customer mukammal order par ❤️ dabata hai. Profile > "Mere favourite" se usi technician ko dobara bulata hai: request pehle sirf usay jati hai (awaz aur notification ke saath).</p>
-<?php admin_card_end(); if ($latest): admin_card_start('Naye favourites'); ?>
+echo nf_settings_form(['nf_fav_wait_sec' => ['Seconds the favourite technician gets first', 'int', 'After this, the request is shown to the other technicians too']]);
+?><p class="mt-3 text-xs text-slate-500">The customer taps ❤️ on a completed order, then calls the same technician again from Profile > "My favourites": the request goes to them first (with sound and notification).</p>
+<?php admin_card_end(); if ($latest): admin_card_start('New favourites'); ?>
 <table class="tbl"><?php foreach ($latest as $l): ?><tr><td><?= e($l['cust']) ?> ❤️ <?= e($l['tech']) ?></td><td class="text-xs text-slate-500"><?= e(time_ago($l['created_at'])) ?></td></tr><?php endforeach; ?></table>
 <?php admin_card_end(); endif; admin_footer();

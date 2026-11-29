@@ -41,7 +41,7 @@ if (is_post() && !$locked) {
         } else {
             admin_gate_failed();
             $locked = admin_gate_locked();
-            $error = 'Security code ghalat hai.';
+            $error = 'Security code is wrong.';
         }
     } elseif ($action === 'login' && !empty($_SESSION['admin_gate_code_ok'])) {
         $phone = normalize_phone(input('phone'));
@@ -59,7 +59,7 @@ if (is_post() && !$locked) {
         }
         admin_gate_failed();
         $locked = admin_gate_locked();
-        $error = 'Login details ghalat hain.';
+        $error = 'Login details are wrong.';
     }
 }
 
@@ -71,9 +71,9 @@ bj_head('Secure Access');
     <div class="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-ink text-white"><i class="fa-solid fa-shield-halved"></i></div>
     <h1 class="text-2xl font-extrabold text-ink">Secure access</h1>
     <?php if ($locked): ?>
-      <p class="mt-6 rounded-2xl bg-rose-50 px-4 py-4 text-sm font-bold text-rose-700"><i class="fa-solid fa-lock mr-1"></i> Bahut zyada ghalat koshishein. Ye access 24 ghante ke liye band kar diya gaya hai.</p>
+      <p class="mt-6 rounded-2xl bg-rose-50 px-4 py-4 text-sm font-bold text-rose-700"><i class="fa-solid fa-lock mr-1"></i> Too many wrong attempts. This access has been blocked for 24 hours.</p>
     <?php else: ?>
-      <p class="mt-1 text-sm text-slate-500"><?= $step === 'code' ? 'Pehle security code likhein.' : 'Ab apni admin login details likhein.' ?></p>
+      <p class="mt-1 text-sm text-slate-500"><?= $step === 'code' ? 'Enter the security code first.' : 'Now enter your admin login details.' ?></p>
       <?php if ($error): ?><div class="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700"><i class="fa-solid fa-circle-exclamation mr-1"></i><?= e($error) ?></div><?php endif; ?>
       <?php if ($step === 'code'): ?>
       <form method="post" class="mt-6 space-y-4" autocomplete="off">
@@ -81,7 +81,7 @@ bj_head('Secure Access');
         <input type="hidden" name="__gate" value="<?= e($given) ?>">
         <input type="hidden" name="action" value="code">
         <div><label class="label" for="code">Security code</label><input id="code" class="field" type="password" name="code" autocomplete="off" required autofocus></div>
-        <button class="btn btn-primary w-full text-lg">Aage barhein <i class="fa-solid fa-arrow-right"></i></button>
+        <button class="btn btn-primary w-full text-lg">Continue <i class="fa-solid fa-arrow-right"></i></button>
       </form>
       <?php else: ?>
       <form method="post" class="mt-6 space-y-4">
@@ -93,7 +93,7 @@ bj_head('Secure Access');
         <button class="btn btn-primary w-full text-lg">Login <i class="fa-solid fa-arrow-right"></i></button>
       </form>
       <?php endif; ?>
-      <p class="mt-6 text-center text-xs text-slate-400">3 ghalat koshishon ke baad 24 ghante ke liye block.</p>
+      <p class="mt-6 text-center text-xs text-slate-400">Blocked for 24 hours after 3 wrong attempts.</p>
     <?php endif; ?>
   </div>
 </div>

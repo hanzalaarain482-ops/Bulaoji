@@ -6,10 +6,11 @@
 function bj_head(string $title, array $opt = []): void
 {
     $siteName = setting('site_name', 'BulaoJi');
-    $desc = $opt['description'] ?? setting('tagline', 'Har service, aik tap par');
+    $desc = $opt['description'] ?? setting('tagline', 'Every service, one tap away');
     ?>
 <!DOCTYPE html>
-<html lang="<?= bj_lang() === 'ur' && empty($opt['no_i18n']) ? 'ur' : 'en' ?>" dir="<?= bj_lang() === 'ur' && empty($opt['no_i18n']) ? 'rtl' : 'ltr' ?>" class="<?= bj_lang() === 'ur' && empty($opt['no_i18n']) ? 'lang-ur' : '' ?>">
+<?php $L = empty($opt['no_i18n']) ? bj_lang_info() : bj_lang_info('en'); ?>
+<html lang="<?= e($L['code'] === 'roman' ? 'ur-Latn' : $L['code']) ?>" dir="<?= e($L['dir']) ?>" class="<?= $L['code'] !== 'en' ? 'lang-' . e($L['code']) : '' ?><?= $L['font'] ? ' font-' . e($L['font']) : '' ?>">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,9 +29,10 @@ function bj_head(string $title, array $opt = []): void
 <script src="<?= e(asset('vendor/leaflet/leaflet.js')) ?>"></script>
 <?php endif; ?>
 <link rel="stylesheet" href="<?= e(asset('app.css')) ?>">
-<?php if (bj_lang() === 'ur' && empty($opt['no_i18n'])): ?>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="<?= e(asset('i18n-ur.js')) ?>"></script>
+<?php if ($L['code'] !== 'en'): ?>
+<?= bj_lang_font_link($L['font']) ?>
+<script src="<?= e(url('i18n.php?l=' . $L['code'] . '&v=' . bj_lang_version($L['code']))) ?>"></script>
+<script src="<?= e(asset('i18n.js')) ?>"></script>
 <?php endif; ?>
 <?= $opt['head'] ?? '' ?>
 </head>
@@ -70,15 +72,10 @@ function bj_logo(string $size = 'text-2xl', bool $dark = false): string
     return '<span class="inline-flex items-center gap-2 font-extrabold tracking-tight ' . $size . ' ' . $color . '"><span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-400 text-ink shadow-sm"><i class="fa-solid fa-bolt text-base"></i></span>' . $name . '</span>';
 }
 
-/** Small pill that switches the interface between Roman Urdu/English and Urdu (Nastaleeq). */
+/** Language picker in headers (kept under the old name for older templates). */
 function lang_toggle(string $cls = ''): string
 {
-    if (setting('urdu_enabled', '1') !== '1') {
-        return '';
-    }
-    $ur = bj_lang() === 'ur';
-    $back = $_SERVER['REQUEST_URI'] ?? '';
-    return '<a href="' . e(url('lang.php?l=' . ($ur ? 'roman' : 'ur') . '&back=' . rawurlencode($back))) . '" class="bj-notr grid h-10 min-w-10 place-items-center rounded-full bg-slate-100 px-3 text-sm font-extrabold text-ink ' . $cls . '" aria-label="Language">' . ($ur ? 'EN' : '<span style="font-family:\'Noto Nastaliq Urdu\',serif">اردو</span>') . '</a>';
+    return lang_picker($cls);
 }
 
 /** Red floating SOS button for an active order. */
@@ -174,25 +171,25 @@ function public_footer(): void
       <ul class="space-y-2 text-sm">
         <li><a class="hover:text-brand-400" href="<?= e(url('about.php')) ?>">About</a></li>
         <li><a class="hover:text-brand-400" href="<?= e(url('blog.php')) ?>">Blog</a></li>
-        <li><a class="hover:text-brand-400" href="<?= e(url('technician/register.php')) ?>">Technician banein</a></li>
+        <li><a class="hover:text-brand-400" href="<?= e(url('technician/register.php')) ?>">Become a technician</a></li>
         <li><a class="hover:text-brand-400" href="<?= e(url('donate.php')) ?>">Donate</a></li>
         <?php foreach ($pages as $p): ?><li><a class="hover:text-brand-400" href="<?= e(url('page.php?slug=' . urlencode($p['slug']))) ?>"><?= e($p['title']) ?></a></li><?php endforeach; ?>
-        <li><a class="hover:text-brand-400" href="<?= e(url('delete-account.php')) ?>">Account delete karein</a></li>
+        <li><a class="hover:text-brand-400" href="<?= e(url('delete-account.php')) ?>">Delete account</a></li>
       </ul>
     </div>
     <div>
-      <h4 class="mb-4 text-sm font-bold uppercase tracking-wider text-white">Rabta</h4>
+      <h4 class="mb-4 text-sm font-bold uppercase tracking-wider text-white">Contact</h4>
       <ul class="space-y-3 text-sm">
         <li><i class="fa-solid fa-phone mr-2 text-brand-400"></i><?= e(setting('contact_phone')) ?></li>
         <li><i class="fa-solid fa-envelope mr-2 text-brand-400"></i><?= e(setting('contact_email')) ?></li>
         <li><i class="fa-solid fa-location-dot mr-2 text-brand-400"></i><?= e(setting('contact_address')) ?></li>
-        <li><a class="hover:text-brand-400" href="<?= e(url('complaint.php')) ?>"><i class="fa-solid fa-flag mr-2 text-brand-400"></i>Complaint darj karein</a></li>
+        <li><a class="hover:text-brand-400" href="<?= e(url('complaint.php')) ?>"><i class="fa-solid fa-flag mr-2 text-brand-400"></i>File a complaint</a></li>
       </ul>
     </div>
   </div>
   <div class="border-t border-white/10 py-5 text-center text-xs text-slate-500">&copy; <?= date('Y') ?> <?= e(setting('site_name', 'BulaoJi')) ?>. All rights reserved.</div>
 </footer>
-<?php if (feature_on('whatsapp') && setting('contact_whatsapp')): ?><a href="<?= e(wa_booking_link()) ?>" target="_blank" rel="noopener" class="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-emerald-500 text-3xl text-white shadow-xl" aria-label="WhatsApp par booking"><i class="fa-brands fa-whatsapp"></i></a><?php endif; ?>
+<?php if (feature_on('whatsapp') && setting('contact_whatsapp')): ?><a href="<?= e(wa_booking_link()) ?>" target="_blank" rel="noopener" class="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-emerald-500 text-3xl text-white shadow-xl" aria-label="Book on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a><?php endif; ?>
 <?php bj_js_config(); ?>
 </body>
 </html>
@@ -253,20 +250,20 @@ function app_footer(string $active = '', array $opt = []): void
   <div id="bj-sos" class="fixed inset-0 z-[65] hidden items-end justify-center bg-black/60" role="dialog" aria-label="SOS">
     <div class="w-full max-w-[480px] rounded-t-[2rem] bg-white p-6 bj-in">
       <div class="flex items-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-full bg-rose-600 text-xl text-white bj-pulse"><i class="fa-solid fa-triangle-exclamation"></i></span><div class="flex-1"><h3 class="text-xl font-extrabold text-rose-700">SOS / Emergency</h3><p id="bj-sos-status" class="text-sm text-slate-600"></p></div></div>
-      <a id="bj-sos-call" href="tel:<?= e(setting('sos_helpline', '15')) ?>" class="btn mt-5 w-full bg-rose-600 text-lg text-white"><i class="fa-solid fa-phone"></i> Police <span id="bj-sos-call-label"><?= e(setting('sos_helpline', '15')) ?></span> par call</a>
+      <a id="bj-sos-call" href="tel:<?= e(setting('sos_helpline', '15')) ?>" class="btn mt-5 w-full bg-rose-600 text-lg text-white"><i class="fa-solid fa-phone"></i> Call police <span id="bj-sos-call-label"><?= e(setting('sos_helpline', '15')) ?></span></a>
       <div class="mt-3 grid grid-cols-2 gap-3">
-        <a id="bj-sos-wa" href="#" target="_blank" rel="noopener" class="btn btn-green"><i class="fa-brands fa-whatsapp"></i> Family ko WhatsApp</a>
-        <a id="bj-sos-sms" href="#" class="btn btn-light"><i class="fa-solid fa-comment-sms"></i> SMS bhejein</a>
+        <a id="bj-sos-wa" href="#" target="_blank" rel="noopener" class="btn btn-green"><i class="fa-brands fa-whatsapp"></i> WhatsApp family</a>
+        <a id="bj-sos-sms" href="#" class="btn btn-light"><i class="fa-solid fa-comment-sms"></i> Send SMS</a>
       </div>
-      <a id="bj-sos-support" href="tel:<?= e(preg_replace('/[^\d+]/', '', (string)setting('contact_phone'))) ?>" class="btn btn-light mt-3 w-full"><i class="fa-solid fa-headset"></i> BulaoJi support ko call</a>
-      <button type="button" class="mt-4 w-full py-2 text-sm font-bold text-slate-500" onclick="BJ.closeSos()">Band karein</button>
+      <a id="bj-sos-support" href="tel:<?= e(preg_replace('/[^\d+]/', '', (string)setting('contact_phone'))) ?>" class="btn btn-light mt-3 w-full"><i class="fa-solid fa-headset"></i> Call BulaoJi support</a>
+      <button type="button" class="mt-4 w-full py-2 text-sm font-bold text-slate-500" onclick="BJ.closeSos()">Turn off</button>
     </div>
   </div>
   <?php endif; ?>
   <div id="bj-call" class="fixed inset-0 z-[70] hidden flex-col items-center justify-between bg-gradient-to-b from-ink to-ink-900 p-8 text-white">
     <div class="mt-16 text-center">
       <div class="mx-auto grid h-28 w-28 place-items-center rounded-full bg-white/10 ring-8 ring-white/5 bj-pulse"><i class="fa-solid fa-user text-5xl text-brand-400"></i></div>
-      <p class="mt-6 text-sm uppercase tracking-widest text-slate-300">BulaoJi call aa rahi hai</p>
+      <p class="mt-6 text-sm uppercase tracking-widest text-slate-300">BulaoJi call incoming</p>
       <h2 id="bj-call-name" class="mt-2 text-3xl font-extrabold"></h2>
     </div>
     <div class="mb-10 flex w-full max-w-xs justify-between">
@@ -300,6 +297,9 @@ function admin_header(string $title, string $active = '', array $opt = []): void
             'live' => ['fa-map-location-dot', 'Live map', 'admin/live-map.php', 0],
             'bookings' => ['fa-list-check', 'Orders', 'admin/bookings.php', 0],
         ],
+        'App Settings' => [
+            'app-settings' => ['fa-gear', 'App Settings', 'admin/app-settings.php', 0],
+        ],
         'New Features' => nf_sidebar_items(),
         'People' => [
             'technicians' => ['fa-screwdriver-wrench', 'Technicians', 'admin/technicians.php', $pendingTechs],
@@ -323,12 +323,6 @@ function admin_header(string $title, string $active = '', array $opt = []): void
             'cms-blog' => ['fa-newspaper', 'Blog', 'admin/cms-blog.php', 0],
             'banners' => ['fa-images', 'App banners', 'admin/banners.php', 0],
         ],
-        'System' => [
-            'categories' => ['fa-tags', 'Services & fares', 'admin/categories.php', 0],
-            'settings' => ['fa-gear', 'Settings', 'admin/settings.php', 0],
-            'integrations' => ['fa-plug', 'Integrations (API keys)', 'admin/integrations.php', 0],
-            'admins' => ['fa-user-shield', 'Admin users', 'admin/admins.php', 0],
-        ],
     ];
     ?>
 <body class="bg-slate-100 text-slate-800 antialiased">
@@ -339,11 +333,22 @@ function admin_header(string $title, string $active = '', array $opt = []): void
       <?php foreach ($groups as $group => $items): ?>
         <div>
           <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500"><?= e($group) ?></p>
-          <?php foreach ($items as $key => $it): [$icon, $label, $href, $badge] = $it; $off = !empty($it[4]); ?>
-            <a href="<?= e(url($href)) ?>" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold <?= $active === $key ? 'bg-brand-400 text-ink' : 'hover:bg-white/10 hover:text-white' ?> <?= $off && $active !== $key ? 'opacity-50' : '' ?>">
+          <?php foreach ($items as $key => $it): [$icon, $label, $href, $badge] = $it; $off = !empty($it[4]); $isActive = $active === $key || ($key === 'app-settings' && in_array($active, BJ_APP_SETTINGS_PAGES, true)); ?>
+            <a href="<?= e(url($href)) ?>" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold <?= $isActive ? 'bg-brand-400 text-ink' : 'hover:bg-white/10 hover:text-white' ?> <?= $off && !$isActive ? 'opacity-50' : '' ?>">
               <i class="<?= strpos($icon, 'fa-brands') === 0 ? $icon : 'fa-solid ' . $icon ?> w-5 text-center"></i><span class="flex-1"><?= e($label) ?></span><?php if ($off): ?><span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">off</span><?php endif; ?>
               <?php if ($badge > 0): ?><span class="rounded-full bg-rose-500 px-2 text-[11px] font-bold text-white"><?= $badge ?></span><?php endif; ?>
             </a>
+            <?php if ($key === 'app-settings'): ?>
+              <div class="mt-1 space-y-0.5 border-l border-white/10 pl-3 ml-5">
+                <?php foreach (bj_app_settings_tiles() as $cat => $list): ?>
+                  <?php $uri = $_SERVER['REQUEST_URI'] ?? ''; $catOpen = false; foreach ($list as $tile) { if (strpos($uri, '/' . $tile[2]) !== false) { $catOpen = true; } } ?>
+                  <details class="group" <?= $catOpen ? 'open' : '' ?>>
+                    <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg px-2 py-1.5 text-xs font-bold text-slate-400 hover:text-white"><?= e($cat) ?><i class="fa-solid fa-chevron-down text-[9px]"></i></summary>
+                    <?php foreach ($list as $tile): $here = strpos($uri, '/' . $tile[2]) !== false && substr($uri, -strlen($tile[2])) === $tile[2]; ?><a href="<?= e(url($tile[2])) ?>" class="block truncate rounded-lg px-3 py-1.5 text-xs font-semibold <?= $here ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/10 hover:text-white' ?>"><?= e($tile[0]) ?></a><?php endforeach; ?>
+                  </details>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
           <?php endforeach; ?>
         </div>
       <?php endforeach; ?>

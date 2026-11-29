@@ -22,15 +22,15 @@ echo nf_admin_bar('emergency');
 ?>
 <div class="mb-6 grid gap-4 sm:grid-cols-4">
   <div class="rounded-2xl bg-white p-5 shadow-sm"><p class="text-xs font-bold uppercase text-slate-500">Emergency orders</p><p class="mt-1 text-3xl font-extrabold text-ink"><?= (int)$st['n'] ?></p></div>
-  <div class="rounded-2xl bg-white p-5 shadow-sm"><p class="text-xs font-bold uppercase text-slate-500">Mukammal</p><p class="mt-1 text-3xl font-extrabold text-ink"><?= (int)$st['done'] ?></p></div>
-  <div class="rounded-2xl bg-white p-5 shadow-sm"><p class="text-xs font-bold uppercase text-slate-500"><?= $mins ?> min mein pohanche</p><p class="mt-1 text-3xl font-extrabold text-ink"><?= $st['arrived'] ? round($st['ontime'] / $st['arrived'] * 100) . '%' : '—' ?></p></div>
-  <div class="rounded-2xl bg-ink p-5 text-white"><p class="text-xs font-bold uppercase text-brand-300">Emergency fee (kul)</p><p class="mt-1 text-2xl font-extrabold"><?= money($st['fees']) ?></p></div>
+  <div class="rounded-2xl bg-white p-5 shadow-sm"><p class="text-xs font-bold uppercase text-slate-500">Completed</p><p class="mt-1 text-3xl font-extrabold text-ink"><?= (int)$st['done'] ?></p></div>
+  <div class="rounded-2xl bg-white p-5 shadow-sm"><p class="text-xs font-bold uppercase text-slate-500">Arrived within <?= $mins ?> min</p><p class="mt-1 text-3xl font-extrabold text-ink"><?= $st['arrived'] ? round($st['ontime'] / $st['arrived'] * 100) . '%' : '—' ?></p></div>
+  <div class="rounded-2xl bg-ink p-5 text-white"><p class="text-xs font-bold uppercase text-brand-300">Emergency fee (total)</p><p class="mt-1 text-2xl font-extrabold"><?= money($st['fees']) ?></p></div>
 </div>
 <?php admin_card_start('Settings');
-echo nf_settings_form(['nf_emergency_fee' => ['Emergency extra charge (Rs)', 'int', 'Customer ki qeemat mein jud jata hai, technician ko milta hai'], 'nf_emergency_minutes' => ['Waada (minute mein pohanchna)', 'int', 'Customer ko dikhaya jata hai']]);
+echo nf_settings_form(['nf_emergency_fee' => ['Emergency extra charge (Rs)', 'int', 'Added to the customer’s price, goes to the technician'], 'nf_emergency_minutes' => ['Promise (arrive within minutes)', 'int', 'Shown to the customer']]);
 admin_card_end(); admin_card_start('Emergency orders'); ?>
-<p class="mb-3 text-sm text-slate-500">Emergency request level ka intezar kiye baghair <b>sab qareeb ke technicians</b> ko foran jati hai aur un ki list mein sab se upar laal nishan ke saath dikhti hai.</p>
-<div class="overflow-x-auto"><table class="tbl"><tr><th>#</th><th>Customer</th><th>Technician</th><th>Service</th><th>Qeemat (fee)</th><th>Pohanchne mein</th><th>Status</th><th>Waqt</th></tr>
+<p class="mb-3 text-sm text-slate-500">An emergency request goes, without waiting for levels, at once to <b>all nearby technicians</b> goes at once and shows at the top of their list with a red mark.</p>
+<div class="overflow-x-auto"><table class="tbl"><tr><th>#</th><th>Customer</th><th>Technician</th><th>Service</th><th>Price (fee)</th><th>Time to arrive</th><th>Status</th><th>Time</th></tr>
 <?php foreach ($rows as $r): ?><tr><td><?= $r['id'] ? '<a class="font-bold underline" href="' . e(url('admin/booking.php?id=' . $r['id'])) . '">#' . (int)$r['id'] . '</a>' : '—' ?></td><td><?= e($r['cust']) ?><?= nf_demo_badge($r) ?></td><td><?= e($r['tech'] ?: '—') ?></td><td><?= e($r['cat']) ?></td><td><?= money($r['final_price'] ?? $r['customer_price']) ?> <span class="text-xs text-rose-600">(+<?= money($r['emergency_fee']) ?>)</span></td>
 <td><?= $r['reach'] !== null ? '<span class="font-bold ' . ((int)$r['reach'] <= $mins ? 'text-emerald-600' : 'text-rose-600') . '">' . (int)$r['reach'] . ' min</span>' : '—' ?></td><td><?= status_badge($r['status']) ?></td><td class="text-xs text-slate-500"><?= e(time_ago($r['created_at'])) ?></td></tr><?php endforeach; ?>
 </table></div>

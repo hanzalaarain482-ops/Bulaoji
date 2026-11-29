@@ -14,7 +14,7 @@ if (is_post()) {
             $order = (int)q_val('SELECT COALESCE(MAX(sort_order),0) + 10 FROM home_sections');
             q('INSERT INTO home_sections (type, title, sort_order, items) VALUES (?, ?, ?, ?)', [input('type'), 'New ' . $types[input('type')]['label'], $order, '[]']);
             $editId = (int)db()->lastInsertId();
-            flash('ok', 'Section add ho gaya. Ab edit karein.');
+            flash('ok', 'Section added. Now edit it.');
         } elseif ($action === 'save' && ($s = q_one('SELECT * FROM home_sections WHERE id = ?', [$id]))) {
             $items = [];
             foreach ((array)($_POST['items'] ?? []) as $row) {
@@ -30,13 +30,13 @@ if (is_post()) {
                 mb_substr(input('button_text'), 0, 80) ?: null, mb_substr(input('button_link'), 0, 255) ?: null, json_encode($items, JSON_UNESCAPED_UNICODE), input('is_active') === '1' ? 1 : 0, $id,
             ]);
             $editId = $id;
-            flash('ok', 'Section save ho gaya. Preview update ho gaya.');
+            flash('ok', 'Section saved. Preview updated.');
         } elseif ($action === 'toggle') {
             q('UPDATE home_sections SET is_active = 1 - is_active WHERE id = ?', [$id]);
         } elseif ($action === 'delete') {
             $s = q_one('SELECT image FROM home_sections WHERE id = ?', [$id]);
             if ($s) { delete_upload($s['image']); q('DELETE FROM home_sections WHERE id = ?', [$id]); }
-            flash('ok', 'Section delete ho gaya.');
+            flash('ok', 'Section deleted.');
         } elseif (in_array($action, ['up', 'down'], true)) {
             $all = q('SELECT id FROM home_sections ORDER BY sort_order, id')->fetchAll(PDO::FETCH_COLUMN);
             $i = array_search((string)$id, array_map('strval', $all), true);
@@ -55,16 +55,16 @@ admin_header('Home page editor', 'cms-home', ['head' => '<link href="' . e(asset
 ?>
 <div class="grid gap-6 2xl:grid-cols-[minmax(420px,1fr)_1.3fr]">
 <div>
-  <?php admin_card_start('Sections (upar se neeche)', '<form method="post" class="flex gap-2">' . csrf_field() . '<input type="hidden" name="action" value="add"><select name="type" class="field !w-56 !py-2">' . implode('', array_map(static fn($k, $t) => '<option value="' . e($k) . '">' . e($t['label']) . '</option>', array_keys($types), $types)) . '</select><button class="btn btn-primary !py-2"><i class="fa-solid fa-plus"></i> Add</button></form>'); ?>
+  <?php admin_card_start('Sections (top to bottom)', '<form method="post" class="flex gap-2">' . csrf_field() . '<input type="hidden" name="action" value="add"><select name="type" class="field !w-56 !py-2">' . implode('', array_map(static fn($k, $t) => '<option value="' . e($k) . '">' . e($t['label']) . '</option>', array_keys($types), $types)) . '</select><button class="btn btn-primary !py-2"><i class="fa-solid fa-plus"></i> Add</button></form>'); ?>
     <div class="space-y-2">
     <?php foreach ($sections as $i => $s): ?>
       <div class="flex items-center gap-2 rounded-xl border <?= $edit && (int)$edit['id'] === (int)$s['id'] ? 'border-brand-400 bg-brand-50' : 'border-slate-200' ?> p-2.5 <?= $s['is_active'] ? '' : 'opacity-50' ?>">
-        <form method="post" class="flex flex-col"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$s['id'] ?>"><button name="action" value="up" class="px-1 text-slate-400 hover:text-ink" aria-label="Upar"><i class="fa-solid fa-chevron-up text-xs"></i></button><button name="action" value="down" class="px-1 text-slate-400 hover:text-ink" aria-label="Neeche"><i class="fa-solid fa-chevron-down text-xs"></i></button></form>
+        <form method="post" class="flex flex-col"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$s['id'] ?>"><button name="action" value="up" class="px-1 text-slate-400 hover:text-ink" aria-label="Up"><i class="fa-solid fa-chevron-up text-xs"></i></button><button name="action" value="down" class="px-1 text-slate-400 hover:text-ink" aria-label="Down"><i class="fa-solid fa-chevron-down text-xs"></i></button></form>
         <a href="?edit=<?= (int)$s['id'] ?>" class="min-w-0 flex-1"><span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400"><?= e($types[$s['type']]['label'] ?? $s['type']) ?></span><span class="block truncate font-bold text-ink"><?= e($s['title'] ?: '(no title)') ?></span></a>
         <form method="post" class="flex gap-1"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
           <button name="action" value="toggle" class="btn btn-light !px-2.5 !py-1.5 text-xs" title="Show/hide"><i class="fa-solid <?= $s['is_active'] ? 'fa-eye' : 'fa-eye-slash' ?>"></i></button>
           <a href="?edit=<?= (int)$s['id'] ?>" class="btn btn-light !px-2.5 !py-1.5 text-xs"><i class="fa-solid fa-pen"></i></a>
-          <button name="action" value="delete" class="btn btn-danger !px-2.5 !py-1.5 text-xs" onclick="return confirm('Section delete karein?')"><i class="fa-solid fa-trash"></i></button></form>
+          <button name="action" value="delete" class="btn btn-danger !px-2.5 !py-1.5 text-xs" onclick="return confirm('Delete section?')"><i class="fa-solid fa-trash"></i></button></form>
       </div>
     <?php endforeach; ?>
     </div>
@@ -76,8 +76,8 @@ admin_header('Home page editor', 'cms-home', ['head' => '<link href="' . e(asset
       <?= csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>">
       <?php if (in_array('title', $cfg['fields'], true)): ?><div><label class="label">Heading</label><input class="field" name="title" value="<?= e($edit['title']) ?>"></div><?php endif; ?>
       <?php if (in_array('subtitle', $cfg['fields'], true)): ?><div><label class="label">Sub heading</label><textarea class="field" name="subtitle" rows="2"><?= e($edit['subtitle']) ?></textarea></div><?php endif; ?>
-      <?php if (in_array('button', $cfg['fields'], true)): ?><div class="grid grid-cols-2 gap-3"><div><label class="label">Button text</label><input class="field" name="button_text" value="<?= e($edit['button_text']) ?>"></div><div><label class="label">Button link</label><input class="field" name="button_link" value="<?= e($edit['button_link']) ?>" placeholder="customer/request.php ya https://…"></div></div><?php endif; ?>
-      <?php if (in_array('image', $cfg['fields'], true)): ?><div><label class="label">Image</label><?php if ($edit['image']): ?><img src="<?= e(upload_url($edit['image'])) ?>" class="mb-2 h-28 rounded-xl object-cover" alt=""><label class="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_image" value="1"> Image hatayein</label><?php endif; ?><input class="field" type="file" name="image" accept="image/*"></div><?php endif; ?>
+      <?php if (in_array('button', $cfg['fields'], true)): ?><div class="grid grid-cols-2 gap-3"><div><label class="label">Button text</label><input class="field" name="button_text" value="<?= e($edit['button_text']) ?>"></div><div><label class="label">Button link</label><input class="field" name="button_link" value="<?= e($edit['button_link']) ?>" placeholder="customer/request.php or https://…"></div></div><?php endif; ?>
+      <?php if (in_array('image', $cfg['fields'], true)): ?><div><label class="label">Image</label><?php if ($edit['image']): ?><img src="<?= e(upload_url($edit['image'])) ?>" class="mb-2 h-28 rounded-xl object-cover" alt=""><label class="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_image" value="1"> Remove image</label><?php endif; ?><input class="field" type="file" name="image" accept="image/*"></div><?php endif; ?>
       <?php if (in_array('body', $cfg['fields'], true)): ?><div><label class="label">Content</label><div id="editor" class="min-h-[200px] rounded-b-xl bg-white"><?= clean_html($edit['body']) ?></div><textarea name="body" id="body" class="hidden"></textarea></div><?php endif; ?>
       <?php if ($cfg['items']): ?>
         <div><label class="label">Items</label>
@@ -89,17 +89,17 @@ admin_header('Home page editor', 'cms-home', ['head' => '<link href="' . e(asset
               </div>
             <?php endforeach; ?>
           </div>
-          <button type="button" id="addItem" class="btn btn-light mt-2 !py-2 text-sm"><i class="fa-solid fa-plus"></i> Item add karein</button>
-          <?php if (isset($cfg['items']['icon'])): ?><p class="mt-1 text-xs text-slate-400">Icons: <a class="underline" href="https://fontawesome.com/search?o=r&m=free" target="_blank">fontawesome.com</a> se naam, masalan <code>fa-solid fa-bolt</code></p><?php endif; ?>
+          <button type="button" id="addItem" class="btn btn-light mt-2 !py-2 text-sm"><i class="fa-solid fa-plus"></i> Add item</button>
+          <?php if (isset($cfg['items']['icon'])): ?><p class="mt-1 text-xs text-slate-400">Icons: <a class="underline" href="https://fontawesome.com/search?o=r&m=free" target="_blank">fontawesome.com</a>, for example <code>fa-solid fa-bolt</code></p><?php endif; ?>
         </div>
       <?php endif; ?>
-      <?php if ($edit['type'] === 'services'): ?><p class="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">Services khud ba khud <a class="underline" href="<?= e(url('admin/categories.php')) ?>">Services & fares</a> se aati hain.</p><?php endif; ?>
-      <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_active" value="1" <?= $edit['is_active'] ? 'checked' : '' ?>> Home page par dikhayein</label>
+      <?php if ($edit['type'] === 'services'): ?><p class="rounded-xl bg-blue-50 p-3 text-sm text-blue-800">Services come automatically from <a class="underline" href="<?= e(url('admin/categories.php')) ?>">Services & fares</a>.</p><?php endif; ?>
+      <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="is_active" value="1" <?= $edit['is_active'] ? 'checked' : '' ?>> Show on home page</label>
       <button class="btn btn-primary w-full"><i class="fa-solid fa-floppy-disk"></i> Save & preview</button>
     </form>
   <?php admin_card_end(); ?>
   <?php else: ?>
-    <p class="rounded-2xl bg-white p-6 text-center text-slate-500 ring-1 ring-slate-200"><i class="fa-solid fa-hand-pointer text-2xl"></i><br>Preview mein kisi bhi section par click karein ya list se <b>Edit</b> dabayein.</p>
+    <p class="rounded-2xl bg-white p-6 text-center text-slate-500 ring-1 ring-slate-200"><i class="fa-solid fa-hand-pointer text-2xl"></i><br>Click any section in the preview, or in the list tap <b>Edit</b>.</p>
   <?php endif; ?>
 </div>
 <div>

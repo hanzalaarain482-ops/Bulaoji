@@ -6,25 +6,25 @@ if (is_post()) {
     csrf_check();
     if (input('action') === 'mode' && $isSuper) {
         set_setting('app_mode', input('mode') === 'testing' ? 'testing' : 'live');
-        flash('ok', input('mode') === 'testing' ? 'Testing mode ON: har request har online technician ko jayegi.' : 'Live mode ON: request sirf qareeb ke technicians ko.');
+        flash('ok', input('mode') === 'testing' ? 'Testing mode ON: every request goes to every online technician.' : 'Live mode ON: requests only to nearby technicians.');
     } elseif (input('action') === 'rain') {
         set_setting('surge_rain_on', setting('surge_rain_on', '0') === '1' ? '0' : '1');
-        flash('ok', setting('surge_rain_on') === '1' ? 'Barish mode ON (' . setting('surge_rain_multiplier', 1.5) . 'x).' : 'Barish mode OFF.');
+        flash('ok', setting('surge_rain_on') === '1' ? 'Rain mode ON (' . setting('surge_rain_multiplier', 1.5) . 'x).' : 'Rain mode OFF.');
     }
     redirect('admin/index.php');
 }
 $stat = static fn(string $sql, array $p = []) => q_val($sql, $p) ?? 0;
 $kpi = [
-    ['Aaj ke orders', (int)$stat("SELECT COUNT(*) FROM bookings WHERE DATE(created_at) = CURDATE()"), 'fa-list-check', 'admin/bookings.php'],
+    ['Today’s orders', (int)$stat("SELECT COUNT(*) FROM bookings WHERE DATE(created_at) = CURDATE()"), 'fa-list-check', 'admin/bookings.php'],
     ['Live orders', (int)$stat("SELECT COUNT(*) FROM bookings WHERE status IN ('searching','accepted','arrived','in_progress')"), 'fa-route', 'admin/live-map.php'],
     ['Online technicians', (int)$stat("SELECT COUNT(*) FROM technicians WHERE is_online = 1 AND last_seen_at > NOW() - INTERVAL 10 MINUTE"), 'fa-signal', 'admin/live-map.php'],
     ['Customers', (int)$stat("SELECT COUNT(*) FROM users WHERE role = 'customer'"), 'fa-users', 'admin/customers.php'],
 ];
 $money = [
-    ['GMV aaj', $stat("SELECT COALESCE(SUM(final_price),0) FROM bookings WHERE status = 'completed' AND DATE(completed_at) = CURDATE()")],
-    ['Commission aaj', $stat("SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status = 'completed' AND DATE(completed_at) = CURDATE()")],
-    ['Commission is mahine', $stat("SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status = 'completed' AND completed_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')")],
-    ['Fee baqi (sab techs)', $stat("SELECT COALESCE(SUM(CASE WHEN type='commission' THEN amount ELSE -amount END),0) FROM fee_ledger")],
+    ['GMV today', $stat("SELECT COALESCE(SUM(final_price),0) FROM bookings WHERE status = 'completed' AND DATE(completed_at) = CURDATE()")],
+    ['Commission today', $stat("SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status = 'completed' AND DATE(completed_at) = CURDATE()")],
+    ['Commission this month', $stat("SELECT COALESCE(SUM(commission),0) FROM bookings WHERE status = 'completed' AND completed_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')")],
+    ['Fee due (all techs)', $stat("SELECT COALESCE(SUM(CASE WHEN type='commission' THEN amount ELSE -amount END),0) FROM fee_ledger")],
 ];
 $days = [];
 for ($i = 13; $i >= 0; $i--) {
@@ -43,29 +43,29 @@ $testing = bj_testing_mode();
 admin_header('Dashboard', 'dashboard');
 ?>
 <?php foreach ($openSos as $s): ?>
-  <a href="<?= e(url('admin/sos.php')) ?>" class="mb-3 flex items-center gap-3 rounded-2xl bg-rose-600 p-4 font-extrabold text-white shadow-lg"><i class="fa-solid fa-triangle-exclamation text-2xl"></i><span class="flex-1">SOS! <?= e(ucfirst($s['user_type'])) ?> #<?= (int)$s['user_id'] ?><?= $s['booking_id'] ? ' · order #' . (int)$s['booking_id'] : '' ?> · <?= e(time_ago($s['created_at'])) ?></span><span class="rounded-xl bg-white px-3 py-1.5 text-sm text-rose-700">Dekhein</span></a>
+  <a href="<?= e(url('admin/sos.php')) ?>" class="mb-3 flex items-center gap-3 rounded-2xl bg-rose-600 p-4 font-extrabold text-white shadow-lg"><i class="fa-solid fa-triangle-exclamation text-2xl"></i><span class="flex-1">SOS! <?= e(ucfirst($s['user_type'])) ?> #<?= (int)$s['user_id'] ?><?= $s['booking_id'] ? ' · order #' . (int)$s['booking_id'] : '' ?> · <?= e(time_ago($s['created_at'])) ?></span><span class="rounded-xl bg-white px-3 py-1.5 text-sm text-rose-700">View</span></a>
 <?php endforeach; ?>
 <div class="mb-4 grid gap-4 lg:grid-cols-2">
   <div class="rounded-2xl border-2 <?= $testing ? 'border-amber-400 bg-amber-50' : 'border-emerald-400 bg-emerald-50' ?> p-5">
     <p class="text-xs font-bold uppercase tracking-wider text-slate-500">App mode</p>
     <p class="mt-1 text-xl font-extrabold text-ink"><?= $testing ? '🧪 Testing mode' : '✅ Live mode' ?></p>
-    <p class="mt-1 text-sm text-slate-600"><?= $testing ? 'Har request har online technician ko jati hai (koi bhi shehar, koi bhi service). OTP screen par dikhta hai agar SMS set nahi.' : 'Request sirf qareeb (' . (int)setting('search_radius_km', 15) . ' km) aur usi service ke technicians ko jati hai.' ?></p>
-    <?php if ($isSuper): ?><form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="mode"><input type="hidden" name="mode" value="<?= $testing ? 'live' : 'testing' ?>"><button class="btn <?= $testing ? 'btn-green' : 'btn-dark' ?> !py-2"><?= $testing ? 'Live mode on karein' : 'Testing mode on karein' ?></button></form><?php endif; ?>
+    <p class="mt-1 text-sm text-slate-600"><?= $testing ? 'Every request goes to every online technician (any city, any service). The OTP shows on screen if SMS is not set up.' : 'Requests go only to technicians nearby (' . (int)setting('search_radius_km', 15) . ' km) for the same service.' ?></p>
+    <?php if ($isSuper): ?><form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="mode"><input type="hidden" name="mode" value="<?= $testing ? 'live' : 'testing' ?>"><button class="btn <?= $testing ? 'btn-green' : 'btn-dark' ?> !py-2"><?= $testing ? 'Turn on live mode' : 'Turn on testing mode' ?></button></form><?php endif; ?>
   </div>
   <div class="rounded-2xl border-2 <?= setting('surge_rain_on', '0') === '1' ? 'border-sky-400 bg-sky-50' : 'border-slate-200 bg-white' ?> p-5">
     <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Surge pricing</p>
     <?php [$sm, $sl] = surge_now(24.86, 67.0); ?>
     <p class="mt-1 text-xl font-extrabold text-ink"><?= $sm > 1 ? '⚡ ' . e($sl) : 'Normal fare (1x)' ?></p>
-    <p class="mt-1 text-sm text-slate-600">Raat <?= (int)setting('surge_night_start', 23) ?>:00 se <?= (int)setting('surge_night_end', 6) ?>:00 tak <?= e(setting('surge_night_multiplier', 1.2)) ?>x. Barish mein <?= e(setting('surge_rain_multiplier', 1.5)) ?>x.</p>
-    <form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="rain"><button class="btn btn-light !py-2"><i class="fa-solid fa-cloud-rain"></i> Barish mode <?= setting('surge_rain_on', '0') === '1' ? 'OFF' : 'ON' ?> karein</button></form>
+    <p class="mt-1 text-sm text-slate-600">Night <?= (int)setting('surge_night_start', 23) ?>:00 to <?= (int)setting('surge_night_end', 6) ?>:00 <?= e(setting('surge_night_multiplier', 1.2)) ?>x. In rain <?= e(setting('surge_rain_multiplier', 1.5)) ?>x.</p>
+    <form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="rain"><button class="btn btn-light !py-2"><i class="fa-solid fa-cloud-rain"></i> Rain mode <?= setting('surge_rain_on', '0') === '1' ? 'OFF' : 'ON' ?> </button></form>
   </div>
 </div>
 <?php $nfOn = array_filter(array_keys(nf_list()), 'feature_on'); $nfB = nf_badges(); $nfL = nf_list(); ?>
 <div class="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-  <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-extrabold text-ink"><i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> New Features: <?= count($nfOn) ?>/<?= count($nfL) ?> live</p><a href="<?= e(url('admin/features.php')) ?>" class="btn btn-light !py-1.5 text-sm">On/off karein</a></div>
+  <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-extrabold text-ink"><i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> New Features: <?= count($nfOn) ?>/<?= count($nfL) ?> live</p><a href="<?= e(url('admin/features.php')) ?>" class="btn btn-light !py-1.5 text-sm">Turn on/off</a></div>
   <div class="mt-3 flex flex-wrap gap-2">
     <?php foreach ($nfL as $k => $f): if (!feature_on($k)) continue; ?><a href="<?= e(url($f['page'])) ?>" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200"><i class="fa-<?= !empty($f['brand']) ? 'brands' : 'solid' ?> <?= $f['icon'] ?>"></i><?= e($f['title']) ?><?php if (!empty($nfB[$k])): ?><span class="rounded-full bg-rose-500 px-1.5 text-white"><?= (int)$nfB[$k] ?></span><?php endif; ?></a><?php endforeach; ?>
-    <?php if (!$nfOn): ?><p class="text-sm text-slate-500">Abhi koi naya feature ON nahi. "On/off karein" se jo chahein chalu karein.</p><?php endif; ?>
+    <?php if (!$nfOn): ?><p class="text-sm text-slate-500">No new feature is ON yet. Turn on whatever you want with "Turn on/off".</p><?php endif; ?>
   </div>
   <?php $alerts = array_filter([
       'warranty' => [$nfB['warranty'] ?? 0, 'warranty claims'], 'parts' => [$nfB['parts'] ?? 0, 'parts orders'], 'fraud' => [$nfB['fraud'] ?? 0, 'fraud alerts'],
@@ -84,7 +84,7 @@ admin_header('Dashboard', 'dashboard');
     <div class="rounded-2xl bg-ink p-5 text-white"><p class="text-xs font-bold uppercase tracking-wider text-brand-300"><?= e($label) ?></p><p class="mt-2 text-2xl font-extrabold"><?= money($val) ?></p></div>
   <?php endforeach; ?>
 </div>
-<?php if ($suspended): ?><a href="<?= e(url('admin/finance.php')) ?>" class="mt-4 block rounded-2xl bg-rose-50 p-4 text-sm font-bold text-rose-700 ring-1 ring-rose-200"><i class="fa-solid fa-ban mr-1"></i> <?= $suspended ?> technician fee na dene ki wajah se suspended hain →</a><?php endif; ?>
+<?php if ($suspended): ?><a href="<?= e(url('admin/finance.php')) ?>" class="mt-4 block rounded-2xl bg-rose-50 p-4 text-sm font-bold text-rose-700 ring-1 ring-rose-200"><i class="fa-solid fa-ban mr-1"></i> <?= $suspended ?> technicians suspended for not paying the fee →</a><?php endif; ?>
 
 <div class="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
   <?php admin_card_start('Platform commission, last 14 days'); ?>
@@ -96,21 +96,21 @@ admin_header('Dashboard', 'dashboard');
         </div>
       <?php endforeach; ?>
     </div>
-    <div class="mt-2 flex justify-between text-[11px] font-semibold text-slate-400"><span><?= e(date('d M', strtotime(array_key_first($days)))) ?></span><span>Aaj</span></div>
+    <div class="mt-2 flex justify-between text-[11px] font-semibold text-slate-400"><span><?= e(date('d M', strtotime(array_key_first($days)))) ?></span><span>Today</span></div>
     <details class="mt-3 text-sm"><summary class="cursor-pointer font-semibold text-slate-500">Table view</summary><table class="tbl mt-2"><?php foreach ($days as $d => $v): ?><tr><td><?= e($d) ?></td><td><?= money($v) ?></td></tr><?php endforeach; ?></table></details>
   <?php admin_card_end(); ?>
   <div>
-    <?php admin_card_start('Verification ka intezar', '<a class="text-sm font-bold text-ink underline" href="' . e(url('admin/technicians.php?status=pending')) . '">Sab</a>'); ?>
-      <?php if (!$pendingTechs): ?><p class="text-sm text-slate-400">Koi pending nahi 🎉</p><?php endif; ?>
+    <?php admin_card_start('Waiting for verification', '<a class="text-sm font-bold text-ink underline" href="' . e(url('admin/technicians.php?status=pending')) . '">All</a>'); ?>
+      <?php if (!$pendingTechs): ?><p class="text-sm text-slate-400">Nothing pending 🎉</p><?php endif; ?>
       <?php foreach ($pendingTechs as $t): ?><a href="<?= e(url('admin/technician.php?id=' . $t['id'])) ?>" class="flex items-center justify-between border-b border-slate-50 py-2 text-sm last:border-0"><span><b><?= e($t['name']) ?></b><br><span class="text-xs text-slate-500"><?= e($t['cat']) ?> · <?= e($t['phone']) ?></span></span><span class="btn btn-primary !px-3 !py-1.5 text-xs">Review</span></a><?php endforeach; ?>
     <?php admin_card_end(); ?>
-    <?php admin_card_start('Fee payments approve karein', '<a class="text-sm font-bold text-ink underline" href="' . e(url('admin/finance.php')) . '">Finance</a>'); ?>
-      <?php if (!$pendingPays): ?><p class="text-sm text-slate-400">Koi pending payment nahi</p><?php endif; ?>
+    <?php admin_card_start('Approve fee payments', '<a class="text-sm font-bold text-ink underline" href="' . e(url('admin/finance.php')) . '">Finance</a>'); ?>
+      <?php if (!$pendingPays): ?><p class="text-sm text-slate-400">No pending payments</p><?php endif; ?>
       <?php foreach ($pendingPays as $p): ?><div class="flex items-center justify-between border-b border-slate-50 py-2 text-sm last:border-0"><span><b><?= e($p['name']) ?></b><br><span class="text-xs text-slate-500"><?= e($p['method']) ?> · <?= e($p['reference']) ?></span></span><b><?= money($p['amount']) ?></b></div><?php endforeach; ?>
     <?php admin_card_end(); ?>
   </div>
 </div>
-<?php admin_card_start('Recent orders', '<a class="text-sm font-bold text-ink underline" href="' . e(url('admin/bookings.php')) . '">Sab orders</a>'); ?>
+<?php admin_card_start('Recent orders', '<a class="text-sm font-bold text-ink underline" href="' . e(url('admin/bookings.php')) . '">All orders</a>'); ?>
 <div class="overflow-x-auto"><table class="tbl"><tr><th>#</th><th>Service</th><th>Customer</th><th>Technician</th><th>Price</th><th>Status</th><th>Time</th></tr>
 <?php foreach ($recent as $r): ?><tr><td><a class="font-bold underline" href="<?= e(url('admin/booking.php?id=' . $r['id'])) ?>">#<?= (int)$r['id'] ?></a></td><td><?= e($r['cat']) ?></td><td><?= e($r['cust']) ?></td><td><?= e($r['tech'] ?: '—') ?></td><td><?= money($r['price']) ?></td><td><?= status_badge($r['status']) ?></td><td class="text-slate-500"><?= e(time_ago($r['created_at'])) ?></td></tr><?php endforeach; ?>
 </table></div>

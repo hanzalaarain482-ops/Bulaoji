@@ -16,8 +16,8 @@ unset($_SESSION['pay_back'][$op['ref']]);
 if ($op['status'] === 'paid') {
     flash('ok', 'Payment kamyab! ' . money($op['amount']) . ' (Ref ' . $op['ref'] . ')');
 } elseif ($op['status'] === 'review') {
-    flash('ok', 'Payment mil gayi, confirm ho rahi hai (Ref ' . $op['ref'] . '). Thori der mein update ho jayega.');
+    flash('ok', 'Payment received, being confirmed (Ref ' . $op['ref'] . '). It will update shortly.');
 } else {
-    flash('error', input('m') ?: 'Payment nahi hui. Dobara try karein.');
+    flash('error', input('m') ?: 'Payment failed. Please try again.');
 }
 redirect($back);

@@ -7,7 +7,7 @@ if (!is_post()) {
     json_fail('POST only', 405);
 }
 if (setting('sos_enabled', '1') !== '1') {
-    json_fail('SOS band hai. Emergency mein 15 par call karein.');
+    json_fail('SOS is off. In an emergency call 15.');
 }
 $lat = input_float('lat');
 $lng = input_float('lng');
@@ -26,11 +26,11 @@ if (!$recent) {
     $mapLink = $lat !== null ? 'https://maps.google.com/?q=' . $lat . ',' . $lng : '';
     notify_admins('🚨 SOS: ' . $who['name'], ucfirst($me['type']) . ' ' . $who['phone'] . ($b ? ' · order #' . $b['id'] : '') . ($mapLink ? ' · ' . $mapLink : ''), 'admin/sos.php');
     if (!empty($who['emergency_contact']) && sms_available()) {
-        sms_send($who['emergency_contact'], 'BulaoJi SOS: ' . $who['name'] . ' ko madad chahiye. Location: ' . ($mapLink ?: 'nahi mili') . '. Phone: ' . $who['phone']);
+        sms_send($who['emergency_contact'], 'BulaoJi SOS: ' . $who['name'] . ' needs help. Location: ' . ($mapLink ?: 'not found') . '. Phone: ' . $who['phone']);
     }
 }
 $mapLink = $lat !== null ? 'https://maps.google.com/?q=' . $lat . ',' . $lng : '';
-$text = 'SOS! Mujhe madad chahiye. Meri live location: ' . ($mapLink ?: '(location nahi mili)') . ($b ? ' · BulaoJi order #' . $b['id'] : '');
+$text = 'SOS! I need help. My live location: ' . ($mapLink ?: '(location not found)') . ($b ? ' · BulaoJi order #' . $b['id'] : '');
 json_out([
     'ok' => true,
     'helpline' => setting('sos_helpline', '15'),

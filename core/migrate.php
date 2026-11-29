@@ -391,7 +391,7 @@ function bj_seed(): void
 {
     $defaults = [
         'site_name' => 'BulaoJi',
-        'tagline' => 'Har service, aik tap par',
+        'tagline' => 'Every service, one tap away',
         'contact_phone' => '0300-0000000',
         'contact_whatsapp' => '923000000000',
         'contact_email' => 'support@bulaoji.com',
@@ -403,9 +403,9 @@ function bj_seed(): void
         'fee_check_hour' => '9',
         'avg_speed_kmh' => '25',
         'fee_payment_accounts' => "JazzCash: 0300-0000000 (BulaoJi)\nEasypaisa: 0300-0000000 (BulaoJi)\nBank: Meezan Bank, A/C 0000000000, Title: BulaoJi",
-        'donation_text' => 'Aap ki donation se hum mustahiq logon ke liye muft repair services aur technicians ki training karte hain.',
+        'donation_text' => 'With your donation we provide free repair services for people in need and training for technicians.',
         'donation_accounts' => "JazzCash: 0300-0000000\nEasypaisa: 0300-0000000\nBank: Meezan Bank, A/C 0000000000, Title: BulaoJi Foundation",
-        'footer_text' => 'BulaoJi: mechanic, electrician, plumber aur har service aap ke darwaze par.',
+        'footer_text' => 'BulaoJi: mechanic, electrician, plumber and every service at your door.',
         'facebook_url' => '',
         'instagram_url' => '',
     ];
@@ -433,9 +433,9 @@ function bj_seed(): void
 
     if ((int)q_val('SELECT COUNT(*) FROM cms_pages') === 0) {
         $pages = [
-            ['about', 'About BulaoJi', '<h2>Hum kaun hain?</h2><p>BulaoJi Pakistan ka aasaan service app hai. Gaari puncture ho, bijli ka masla ho ya pani ki leakage, BulaoJi par request daalein aur qareeb ka verified technician minton mein aap tak pohanch jata hai.</p><h2>Hamara mission</h2><p>Har ghar aur har gaari ke liye bharosemand, saste aur tez technician. Technicians ke liye izzat ki rozi aur barabar ka mauqa.</p><ul><li>Verified technicians (CNIC check)</li><li>Apni qeemat khud tay karein</li><li>Live tracking aur in-app chat/call</li></ul>', 1],
-            ['privacy', 'Privacy Policy', '<p>Hum aap ka naam, phone number aur location sirf service dene ke liye istemal karte hain. Location sirf active order ke dauran share hoti hai. Hum aap ka data kisi teesri party ko nahi bechte.</p>', 0],
-            ['terms', 'Terms & Conditions', '<p>BulaoJi customers aur technicians ko milata hai. Qeemat dono ki marzi se tay hoti hai. Technicians platform fee rozana ada karne ke paband hain, warna account suspend ho sakta hai.</p>', 0],
+            ['about', 'About BulaoJi', '<h2>Who are we?</h2><p>BulaoJi is an easy service app for Pakistan. Whether your car has a puncture, you have an electrical problem or a water leak, post a request on BulaoJi and a verified technician nearby reaches you in minutes.</p><h2>Our mission</h2><p>Reliable, affordable and fast technicians for every home and every car. Respectful income and equal opportunity for technicians.</p><ul><li>Verified technicians (CNIC check)</li><li>Set your own price</li><li>Live tracking and in-app chat/call</li></ul>', 1],
+            ['privacy', 'Privacy Policy', '<p>We use your name, phone number and location only to provide the service. Location is shared only during an active order. We do not sell your data to any third party.</p>', 0],
+            ['terms', 'Terms & Conditions', '<p>BulaoJi connects customers and technicians. The price is agreed by both. Technicians must pay the platform fee daily, otherwise the account can be suspended.</p>', 0],
         ];
         $st = db()->prepare('INSERT INTO cms_pages (slug, title, content, show_in_menu) VALUES (?, ?, ?, ?)');
         foreach ($pages as $p) {
@@ -445,19 +445,19 @@ function bj_seed(): void
 
     if ((int)q_val('SELECT COUNT(*) FROM home_sections') === 0) {
         $sections = [
-            ['hero', 'Gaari puncture? Bijli ka masla? BulaoJi!', 'Request daalein, apni qeemat batayein aur qareeb ka verified technician minton mein aap ke paas.', null, 'Service mangwayein', 'customer/request.php',
-                json_encode([['title' => 'Technician banein', 'link' => 'technician/register.php']])],
-            ['services', 'Hamari services', 'Jo chahiye, aik tap par', null, null, null, null],
-            ['steps', 'Kaise kaam karta hai?', 'Sirf 3 aasaan steps', null, null, null, json_encode([
-                ['icon' => 'fa-solid fa-location-dot', 'title' => 'Request daalein', 'text' => 'Service chunein, masla likhein, location confirm karein.'],
-                ['icon' => 'fa-solid fa-handshake', 'title' => 'Qeemat tay karein', 'text' => 'System qeemat suggest karta hai, technician offer karte hain, aap behtareen chunein.'],
-                ['icon' => 'fa-solid fa-route', 'title' => 'Live track karein', 'text' => 'Technician ko map par aata dekhein, chat ya call karein.'],
+            ['hero', 'Car puncture? Electrical problem? BulaoJi!', 'Post a request, name your price, and a nearby verified technician is with you in minutes.', null, 'Book a service', 'customer/request.php',
+                json_encode([['title' => 'Become a technician', 'link' => 'technician/register.php']])],
+            ['services', 'Our services', 'Whatever you need, one tap away', null, null, null, null],
+            ['steps', 'How does it work?', 'Just 3 easy steps', null, null, null, json_encode([
+                ['icon' => 'fa-solid fa-location-dot', 'title' => 'Post a request', 'text' => 'Choose a service, describe the problem, confirm the location.'],
+                ['icon' => 'fa-solid fa-handshake', 'title' => 'Agree on price', 'text' => 'The system suggests a price, technicians make offers, you choose the best.'],
+                ['icon' => 'fa-solid fa-route', 'title' => 'Track live', 'text' => 'Watch the technician coming on the map, chat or call.'],
             ])],
-            ['features', 'BulaoJi kyun?', null, null, null, null, json_encode([
-                ['icon' => 'fa-solid fa-shield-halved', 'title' => 'Verified technicians', 'text' => 'Har technician ka CNIC aur documents check hote hain.'],
-                ['icon' => 'fa-solid fa-tags', 'title' => 'Apni qeemat', 'text' => 'inDrive ki tarah bargain karein, koi chhupa charge nahi.'],
-                ['icon' => 'fa-solid fa-bolt', 'title' => 'Tez service', 'text' => 'Qareeb ka technician, kam intezar.'],
-                ['icon' => 'fa-solid fa-headset', 'title' => '24/7 support', 'text' => 'Koi masla ho to complaint ya call karein.'],
+            ['features', 'Why BulaoJi?', null, null, null, null, json_encode([
+                ['icon' => 'fa-solid fa-shield-halved', 'title' => 'Verified technicians', 'text' => 'Every technician’s CNIC and documents are checked.'],
+                ['icon' => 'fa-solid fa-tags', 'title' => 'Your own price', 'text' => 'Bargain like inDrive, no hidden charges.'],
+                ['icon' => 'fa-solid fa-bolt', 'title' => 'Fast service', 'text' => 'Nearby technician, less waiting.'],
+                ['icon' => 'fa-solid fa-headset', 'title' => '24/7 support', 'text' => 'If there is a problem, file a complaint or call.'],
             ])],
             ['stats', null, null, null, null, null, json_encode([
                 ['value' => '500+', 'label' => 'Technicians'],
@@ -465,10 +465,10 @@ function bj_seed(): void
                 ['value' => '4.8★', 'label' => 'Rating'],
                 ['value' => '15 min', 'label' => 'Avg. arrival'],
             ])],
-            ['cta', 'Technician hain? BulaoJi ke saath kamayein', 'Apne waqt par kaam karein, rozana kamai. Documents upload karein aur 24 ghante mein approve ho jayein.', null, 'Abhi register karein', 'technician/register.php', null],
-            ['testimonials', 'Customers kya kehte hain', null, null, null, null, json_encode([
-                ['name' => 'Ahmed, Karachi', 'text' => 'Raat 11 baje gaari puncture hui, 15 minute mein technician aa gaya. Zabardast!'],
-                ['name' => 'Sana, Lahore', 'text' => 'Electrician ne apni qeemat se bhi kam par kaam kiya. Bahut aasaan app.'],
+            ['cta', 'Are you a technician? Earn with BulaoJi', 'Work on your own time, earn daily. Upload documents and get approved within 24 hours.', null, 'Register now', 'technician/register.php', null],
+            ['testimonials', 'What customers say', null, null, null, null, json_encode([
+                ['name' => 'Ahmed, Karachi', 'text' => 'My car got a puncture at 11 pm and a technician came in 15 minutes. Amazing!'],
+                ['name' => 'Sana, Lahore', 'text' => 'The electrician did the job for even less than my price. Very easy app.'],
             ])],
         ];
         $st = db()->prepare('INSERT INTO home_sections (type, title, subtitle, body, button_text, button_link, items, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
@@ -480,9 +480,9 @@ function bj_seed(): void
     if ((int)q_val('SELECT COUNT(*) FROM blog_posts') === 0) {
         q("INSERT INTO blog_posts (slug, title, excerpt, content, status, published_at) VALUES (?, ?, ?, ?, 'published', NOW())", [
             'gaari-puncture-ho-jaye-to-kya-karein',
-            'Gaari puncture ho jaye to kya karein?',
-            'Sarak par puncture ho jaye to ghabrayein nahi. Ye 5 aasaan steps follow karein.',
-            '<p>1. Gaari ko mehfooz jagah side par rokein aur hazard lights on karein.</p><p>2. BulaoJi app kholein aur <b>Car Puncture</b> chunein.</p><p>3. Apni location confirm karein aur qeemat batayein.</p><p>4. Technician ka offer accept karein aur map par usay aata dekhein.</p><p>5. Kaam ke baad rating zaroor dein.</p>',
+            'What to do if your car gets a puncture?',
+            'Don’t panic if you get a puncture on the road. Follow these 5 easy steps.',
+            '<p>1. Stop the car at a safe spot on the side and turn on the hazard lights.</p><p>2. Open the BulaoJi app and choose <b>Car Puncture</b>.</p><p>3. Confirm your location and tell your price.</p><p>4. Accept the technician’s offer and watch them coming on the map.</p><p>5. Please give a rating after the job.</p>',
         ]);
     }
 }
@@ -725,15 +725,15 @@ function bj_seed_v3(): void
 
     if ((int)q_val('SELECT COUNT(*) FROM plans') === 0) {
         $st = db()->prepare("INSERT INTO plans (name, price, days, commission_percent, description, sort_order) VALUES (?, ?, ?, ?, ?, ?)");
-        $st->execute(['Basic (no plan)', 0, 0, 10, 'Default: har order par normal commission.', 0]);
+        $st->execute(['Basic (no plan)', 0, 0, 10, 'Default: normal commission on every order.', 0]);
         q("UPDATE plans SET status = 'hidden' WHERE price = 0");
-        $st->execute(['Silver Monthly', 1500, 30, 5, '30 din tak sirf 5% commission.', 1]);
-        $st->execute(['Gold Monthly', 3000, 30, 0, '30 din tak 0% commission. Jitna kamayein, sab aap ka.', 2]);
+        $st->execute(['Silver Monthly', 1500, 30, 5, 'Only 5% commission for 30 days.', 1]);
+        $st->execute(['Gold Monthly', 3000, 30, 0, '0% commission for 30 days. Whatever you earn is all yours.', 2]);
     }
 
     $pages = [
-        ['refund-policy', 'Refund Policy', '<h2>Refund policy</h2><p>BulaoJi customers aur technicians ko milane wala platform hai. Ye policy un payments par lagu hoti hai jo app ke andar <b>online</b> (Safepay, JazzCash, Easypaisa ya BulaoJi wallet) ki gayi hain.</p><h3>Kab refund milta hai?</h3><ul><li>Order shuru hone se pehle cancel ho jaye (customer, technician ya admin ki taraf se): poori online raqam refund.</li><li>Technician na aaye ya order admin ki taraf se cancel ho: poori raqam refund.</li><li>Kaam theek na hua ho aur complaint 7 din ke andar darj ki gayi ho: jaanch ke baad poora ya kuch hissa refund, ya muft dobara visit.</li><li>Ghalti se do dafa payment ho jaye: zyada wali raqam refund.</li></ul><h3>Refund kaise milta hai?</h3><p>Refund pehle aap ke <b>BulaoJi wallet</b> mein foran aa jata hai. Agar aap raqam apne bank / JazzCash / Easypaisa account mein wapas chahte hain to Complaint page se darkhwast karein. Ye refund <b>7 se 10 working days</b> mein usi tareeqe se wapas bheja jata hai jis se payment hui thi.</p><h3>Kab refund nahi milta?</h3><ul><li>Cash payment jo seedha technician ko di gayi (us ka faisla complaint ke zariye hota hai).</li><li>Kaam mukammal hone ke 7 din baad ki complaints.</li><li>Promo / referral bonus ki raqam cash mein wapas nahi hoti.</li></ul><h3>Rabta</h3><p>Refund ke liye Complaint page istemal karein ya support se rabta karein. Contact page par hamara phone aur email maujood hai.</p>', 0],
-        ['cancellation-policy', 'Cancellation Policy', '<h2>Cancellation policy</h2><h3>Customer</h3><ul><li>Technician ke accept karne se pehle request kabhi bhi muft cancel ho sakti hai.</li><li>Technician ke accept karne ke baad, kaam shuru hone se pehle bhi cancel ho sakta hai. Online payment ho chuki ho to woh wallet mein wapas aa jati hai.</li><li>Kaam shuru hone ke baad order cancel nahi hota. Koi masla ho to Complaint darj karein.</li><li>Scheduled (pehle se book) order waqt se pehle kabhi bhi cancel ho sakta hai.</li></ul><h3>Technician</h3><ul><li>Technician order chhor de to request dobara doosre technicians ko chali jati hai.</li><li>Baar baar cancel karne par (masalan 7 din mein 5 dafa) account khud suspend ho sakta hai.</li></ul><h3>Refund</h3><p>Cancel hone par online payment ka refund hamari Refund Policy ke mutabiq hota hai.</p>', 0],
+        ['refund-policy', 'Refund Policy', '<h2>Refund policy</h2><p>BulaoJi is a platform that connects customers and technicians. This policy applies to payments made inside the app <b>online</b> (Safepay, JazzCash, Easypaisa or BulaoJi wallet).</p><h3>When is a refund given?</h3><ul><li>If the order is cancelled before it starts (by the customer, technician or admin): full online amount refunded.</li><li>If the technician does not come or admin cancels the order: full refund.</li><li>If the work was not done properly and a complaint was filed within 7 days: after review, a full or partial refund, or a free re-visit.</li><li>If a payment is made twice by mistake: the extra amount is refunded.</li></ul><h3>How do I get a refund?</h3><p>Refunds go first to your <b>BulaoJi wallet</b> right away. If you want the money back in your bank / JazzCash / Easypaisa account, request it from the Complaint page. This refund is sent back within <b>7 to 10 working days</b> by the same method the payment was made.</p><h3>When is no refund given?</h3><ul><li>Cash payments made directly to the technician (these are decided through a complaint).</li><li>Complaints within 7 days after the job is completed.</li><li>Promo / referral bonus amounts are not refunded in cash.</li></ul><h3>Contact</h3><p>For refunds use the Complaint page or contact support. Our phone and email are on the Contact page.</p>', 0],
+        ['cancellation-policy', 'Cancellation Policy', '<h2>Cancellation policy</h2><h3>Customer</h3><ul><li>Before a technician accepts, a request can be cancelled free at any time.</li><li>After the technician accepts, it can still be cancelled before the job starts. If an online payment was made, it comes back to the wallet.</li><li>An order cannot be cancelled after the job has started. If there is a problem, file a complaint.</li><li>A scheduled (booked in advance) order can be cancelled any time before its time.</li></ul><h3>Technician</h3><ul><li>If the technician leaves the order, the request goes to other technicians again.</li><li>Cancelling again and again (for example 5 times in 7 days) can suspend the account automatically.</li></ul><h3>Refund</h3><p>If cancelled, online payments are refunded as per our Refund Policy.</p>', 0],
     ];
     $st = db()->prepare('INSERT IGNORE INTO cms_pages (slug, title, content, show_in_menu) VALUES (?, ?, ?, ?)');
     foreach ($pages as $p) {
@@ -745,6 +745,6 @@ function bj_seed_v3(): void
     ]);
     // make the very short default terms page more complete (only if it was never edited)
     q("UPDATE cms_pages SET content = ? WHERE slug = 'terms' AND content LIKE '<p>BulaoJi customers aur technicians ko milata hai.%' AND CHAR_LENGTH(content) < 300", [
-        '<h2>Terms &amp; Conditions</h2><p>BulaoJi ("platform") customers ko qareeb ke verified technicians se milata hai. App istemal kar ke aap in sharait se ittefaq karte hain.</p><h3>1. Services</h3><p>Kaam technician khud karta hai. Qeemat customer aur technician ki marzi se app mein tay hoti hai. BulaoJi suggested qeemat batata hai, raat ya barish mein qeemat thori zyada ho sakti hai (surge) aur ye request se pehle dikhaya jata hai.</p><h3>2. Payment</h3><p>Customer cash, BulaoJi wallet ya online (Safepay / JazzCash / Easypaisa) payment kar sakta hai. Online payment BulaoJi ke merchant account mein aati hai aur platform fee kaat kar technician ko di jati hai.</p><h3>3. Technicians</h3><p>Technicians CNIC aur documents ke saath verify hote hain. Har mukammal order par platform fee (commission) lagti hai jo rozana ada karni hoti hai, warna account suspend ho sakta hai. Kam rating ya zyada cancellations par account warning ya suspension mil sakti hai.</p><h3>4. Cancellation aur refund</h3><p>Cancellation Policy aur Refund Policy pages dekhein.</p><h3>5. Hifazat</h3><p>Har order mein SOS button hai. Kisi bhi khatre mein foran 15 par call karein. Ghalat istemal par account band ho sakta hai.</p><h3>6. Rabta</h3><p>Sawal ya shikayat ke liye Contact ya Complaint page istemal karein.</p>',
+        '<h2>Terms &amp; Conditions</h2><p>BulaoJi (the "platform") connects customers with nearby verified technicians. By using the app you agree to these terms.</p><h3>1. Services</h3><p>The technician does the work themselves. The price is agreed between the customer and the technician in the app. BulaoJi shows a suggested price; at night or in rain the price can be a little higher (surge), and this is shown before the request.</p><h3>2. Payment</h3><p>The customer can pay in cash, by BulaoJi wallet or online (Safepay / JazzCash / Easypaisa). Online payments go to the BulaoJi merchant account and are given to the technician after deducting the platform fee.</p><h3>3. Technicians</h3><p>Technicians are verified with CNIC and documents. A platform fee (commission) applies on every completed order and must be paid daily, otherwise the account can be suspended. Low ratings or too many cancellations can lead to a warning or suspension.</p><h3>4. Cancellation and refund</h3><p>See the Cancellation Policy and Refund Policy pages.</p><h3>5. Safety</h3><p>Every order has an SOS button. In any danger call 15 right away. Misuse can get the account closed.</p><h3>6. Contact</h3><p>For questions or complaints use the Contact or Complaint page.</p>',
     ]);
 }

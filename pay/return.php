@@ -10,7 +10,7 @@ if (!$op && !empty($_POST['pp_BillReference'])) {
     $op = q_one('SELECT * FROM online_payments WHERE ref = ?', [preg_replace('/[^A-Z0-9]/', '', strtoupper((string)$_POST['pp_BillReference']))]);
 }
 if (!$op || ($gw !== '' && $gw !== $op['gateway'])) {
-    flash('error', 'Payment nahi mili.');
+    flash('error', 'Payment not received.');
     redirect('index.php');
 }
 $raw = json_encode(['get' => $_GET, 'post' => $_POST], JSON_UNESCAPED_SLASHES);
@@ -20,7 +20,7 @@ $msg = '';
 switch ($op['gateway']) {
     case 'safepay':
         if (input('cancel')) {
-            $msg = 'Payment cancel kar di gayi.';
+            $msg = 'Payment cancelled.';
             break;
         }
         $tracker = (string)($_POST['tracker'] ?? $_GET['tracker'] ?? '');
@@ -28,7 +28,7 @@ switch ($op['gateway']) {
         if ($tracker !== '' && $sig !== '' && hash_equals(hash_hmac('sha256', $tracker, ikey('safepay_secret_key')), $sig) && ($op['gateway_ref'] === null || $op['gateway_ref'] === $tracker)) {
             $ok = payment_mark_paid($op, $tracker, $raw) || q_val('SELECT status FROM online_payments WHERE id = ?', [$op['id']]) === 'paid';
         } else {
-            $msg = 'Payment ki tasdeeq nahi ho saki.';
+            $msg = 'Payment could not be verified.';
         }
         break;
 
@@ -42,13 +42,13 @@ switch ($op['gateway']) {
                 $ok = payment_mark_paid($op, $post['pp_RetreivalReferenceNo'] ?? $post['pp_TxnRefNo'], $raw) || q_val('SELECT status FROM online_payments WHERE id = ?', [$op['id']]) === 'paid';
             } elseif ($code === '124') {
                 q("UPDATE online_payments SET status = 'review', message = 'Voucher / pending', raw = ? WHERE id = ? AND status = 'initiated'", [$raw, $op['id']]);
-                $msg = 'Payment pending hai. Voucher ada hone par admin confirm karega.';
+                $msg = 'Payment is pending. Admin will confirm when the voucher is paid.';
             } else {
                 payment_mark_failed($op, ($post['pp_ResponseMessage'] ?? 'Failed') . ' (' . $code . ')', $raw);
-                $msg = 'Payment nahi hui: ' . ($post['pp_ResponseMessage'] ?? $code);
+                $msg = 'Payment failed: ' . ($post['pp_ResponseMessage'] ?? $code);
             }
         } else {
-            $msg = 'Payment ki tasdeeq nahi ho saki.';
+            $msg = 'Payment could not be verified.';
         }
         break;
 
@@ -58,7 +58,7 @@ switch ($op['gateway']) {
             $prod = setting('easypaisa_env', 'sandbox') === 'production';
             $action = ($prod ? 'https://easypay.easypaisa.com.pk' : 'https://easypaystg.easypaisa.com.pk') . '/easypay/Confirm.jsf';
             ?><!DOCTYPE html><html><head><meta charset="utf-8"><title>Payment</title></head><body style="font-family:system-ui;text-align:center;padding:15vh 20px">
-            <p>Payment confirm ho rahi hai…</p>
+            <p>Confirming payment…</p>
             <form id="f" method="post" action="<?= e($action) ?>"><input type="hidden" name="auth_token" value="<?= e(input('auth_token')) ?>"><input type="hidden" name="postBackURL" value="<?= e(url('pay/return.php?gw=easypaisa&step=2&ref=' . $op['ref'])) ?>"></form>
             <script>document.getElementById('f').submit();</script></body></html><?php
             exit;
@@ -70,14 +70,14 @@ switch ($op['gateway']) {
                 $ok = payment_mark_paid($op, input('orderRefNumber') ?: $op['ref'], $raw) || q_val('SELECT status FROM online_payments WHERE id = ?', [$op['id']]) === 'paid';
             } elseif ($paid === null) {
                 q("UPDATE online_payments SET status = 'review', message = 'Easypaisa: admin confirm kare', raw = ? WHERE id = ? AND status = 'initiated'", [$raw, $op['id']]);
-                notify_admins('Easypaisa payment check karein', $op['ref'] . ' · ' . money($op['amount']) . '. Easypaisa portal mein dekh kar Admin > Payments mein confirm karein.', 'admin/payments.php');
-                $msg = 'Payment mil gayi, confirm ho rahi hai. Thori der mein update ho jayega.';
+                notify_admins('Check Easypaisa payment', $op['ref'] . ' · ' . money($op['amount']) . '. Check it in the Easypaisa portal, then confirm in Admin > Payments.', 'admin/payments.php');
+                $msg = 'Payment received, being confirmed. It will update shortly.';
             } else {
-                $msg = 'Payment ki tasdeeq nahi ho saki.';
+                $msg = 'Payment could not be verified.';
             }
         } else {
             payment_mark_failed($op, 'Easypaisa status ' . $status . ' ' . input('desc'), $raw);
-            $msg = 'Payment nahi hui.';
+            $msg = 'Payment failed.';
         }
         break;
 

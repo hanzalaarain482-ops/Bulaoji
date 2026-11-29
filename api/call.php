@@ -26,7 +26,7 @@ function call_load(int $id, array $me): ?array
 if ($action === 'start') {
     $b = booking_for(input_int('booking_id'), $me);
     if (!$b || !$b['technician_id'] || !in_array($b['status'], BJ_ACTIVE_STATUSES, true)) {
-        json_fail('Call sirf active order ke dauran ho sakti hai.');
+        json_fail('Calls are only possible during an active order.');
     }
     $sdp = (string)($_POST['sdp'] ?? '');
     if ($sdp === '' || strlen($sdp) > 60000) {
@@ -38,13 +38,13 @@ if ($action === 'start') {
         $b['id'], $me['type'], $me['id'], $toType, $toId, $sdp,
     ]);
     $id = (int)db()->lastInsertId();
-    push_send($toType, $toId, 'Incoming call', $me['name'] . ' BulaoJi par call kar raha hai', url('call.php?id=' . $id), 'call');
+    push_send($toType, $toId, 'Incoming call', $me['name'] . ' is calling on BulaoJi', url('call.php?id=' . $id), 'call');
     json_out(['ok' => true, 'call_id' => $id]);
 }
 
 $c = call_load(input_int('call_id'), $me);
 if (!$c) {
-    json_fail('Call nahi mili', 404);
+    json_fail('Call not connected', 404);
 }
 
 switch ($action) {
@@ -55,7 +55,7 @@ switch ($action) {
     case 'answer':
         $sdp = (string)($_POST['sdp'] ?? '');
         if ($c['me_role'] !== 'callee' || $c['status'] !== 'ringing' || $sdp === '' || strlen($sdp) > 60000) {
-            json_fail('Call ab available nahi.');
+            json_fail('Call is no longer available.');
         }
         q("UPDATE calls SET status = 'accepted', answer_sdp = ? WHERE id = ?", [$sdp, $c['id']]);
         json_out(['ok' => true]);
@@ -64,7 +64,7 @@ switch ($action) {
         q("UPDATE calls SET status = ? WHERE id = ? AND status IN ('ringing','accepted')", [$new, $c['id']]);
         if ($new === 'missed') {
             $name = $me['name'];
-            notify($c['callee_type'], (int)$c['callee_id'], 'Missed call', $name . ' ne call ki thi.', ($c['callee_type'] === 'customer' ? 'customer/ride.php?id=' : 'technician/job.php?id=') . $c['booking_id'], 'missed_call');
+            notify($c['callee_type'], (int)$c['callee_id'], 'Missed call', 'You missed a call from ' . $name . '.', ($c['callee_type'] === 'customer' ? 'customer/ride.php?id=' : 'technician/job.php?id=') . $c['booking_id'], 'missed_call');
         }
         json_out(['ok' => true]);
 }

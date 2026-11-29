@@ -52,23 +52,23 @@ function booking_create(int $customerId, array $data): int
     $scheduled = null;
     if (!empty($data['scheduled_at'])) {
         if (setting('schedule_enabled', '1') !== '1') {
-            throw new RuntimeException('Scheduled booking abhi band hai.');
+            throw new RuntimeException('Scheduled booking is off right now.');
         }
         $ts = strtotime((string)$data['scheduled_at']);
         $minTs = time() + max(15, (int)setting('schedule_min_minutes', 60)) * 60 - 120;
         $maxTs = time() + max(1, (int)setting('schedule_max_days', 7)) * 86400;
         if (!$ts || $ts < $minTs) {
-            throw new RuntimeException('Schedule kam se kam ' . (int)setting('schedule_min_minutes', 60) . ' minute baad ka rakhein.');
+            throw new RuntimeException('Schedule at least ' . (int)setting('schedule_min_minutes', 60) . ' minutes from now.');
         }
         if ($ts > $maxTs) {
-            throw new RuntimeException('Sirf ' . (int)setting('schedule_max_days', 7) . ' din aage tak schedule ho sakta hai.');
+            throw new RuntimeException('Only ' . (int)setting('schedule_max_days', 7) . ' days ahead can be scheduled.');
         }
         if ((int)q_val("SELECT COUNT(*) FROM bookings WHERE customer_id = ? AND scheduled_at IS NOT NULL AND status IN ('searching','booked')", [$customerId]) >= 3) {
-            throw new RuntimeException('Aap ke 3 scheduled orders pehle se hain.');
+            throw new RuntimeException('You already have 3 scheduled orders.');
         }
         $scheduled = date('Y-m-d H:i:s', $ts);
     } elseif (customer_open_booking($customerId)) {
-        throw new RuntimeException('Aap ka aik order pehle se chal raha hai. Pehle usay mukammal ya cancel karein.');
+        throw new RuntimeException('You already have an order in progress. Complete or cancel it first.');
     }
     $est = fare_estimate((int)$data['category_id'], (float)$data['lat'], (float)$data['lng']);
     if (!$est['ok']) {
@@ -76,10 +76,10 @@ function booking_create(int $customerId, array $data): int
     }
     $price = (int)$data['price'];
     if ($price < $est['min_allowed']) {
-        throw new RuntimeException('Qeemat kam se kam ' . money($est['min_allowed']) . ' honi chahiye.');
+        throw new RuntimeException('The price must be at least ' . money($est['min_allowed']) . '.');
     }
     if ($price > $est['suggested'] * 5) {
-        throw new RuntimeException('Qeemat bahut zyada hai, dobara check karein.');
+        throw new RuntimeException('The price is too high, please check again.');
     }
     $promo = null;
     if (!empty($data['promo'])) {
@@ -124,7 +124,7 @@ function booking_create(int $customerId, array $data): int
         if ((int)$t['id'] === (int)$nb['preferred_technician_id']) {
             continue; // already told by nf_booking_created()
         }
-        notify('technician', (int)$t['id'], ((int)$nb['is_emergency'] ? '🚨 EMERGENCY request: ' : ($scheduled ? 'Scheduled request: ' : 'Naya request: ')) . $cat, round((float)$t['distance'], 1) . ' km door, customer offer ' . money($price) . $when, 'technician/index.php', 'request');
+        notify('technician', (int)$t['id'], ((int)$nb['is_emergency'] ? '🚨 EMERGENCY request: ' : ($scheduled ? 'Scheduled request: ' : 'New request: ')) . $cat, round((float)$t['distance'], 1) . ' km door, customer offer ' . money($price) . $when, 'technician/index.php', 'request');
     }
     return $id;
 }
@@ -140,28 +140,28 @@ function booking_assign(int $bookingId, int $offerId, string $acceptedBy): array
     try {
         $b = q_one("SELECT * FROM bookings WHERE id = ? FOR UPDATE", [$bookingId]);
         if (!$b || $b['status'] !== 'searching') {
-            throw new RuntimeException('Ye request ab available nahi hai.');
+            throw new RuntimeException('This request is no longer available.');
         }
         $o = q_one("SELECT * FROM booking_offers WHERE id = ? AND booking_id = ? FOR UPDATE", [$offerId, $bookingId]);
         if (!$o || !in_array($o['status'], ['pending', 'countered'], true)) {
-            throw new RuntimeException('Ye offer ab valid nahi hai.');
+            throw new RuntimeException('This offer is no longer valid.');
         }
         if ($acceptedBy === 'customer' && $o['last_by'] !== 'technician') {
-            throw new RuntimeException('Technician ke jawab ka intezar karein.');
+            throw new RuntimeException('Wait for the technician’s reply.');
         }
         if ($acceptedBy === 'technician' && $o['last_by'] !== 'customer') {
-            throw new RuntimeException('Customer ke jawab ka intezar karein.');
+            throw new RuntimeException('Wait for the customer’s reply.');
         }
         $tech = q_one("SELECT id, status, fee_suspended FROM technicians WHERE id = ? FOR UPDATE", [$o['technician_id']]);
         if (!$tech || $tech['status'] !== 'approved' || (int)$tech['fee_suspended'] === 1) {
-            throw new RuntimeException('Ye technician abhi available nahi.');
+            throw new RuntimeException('This technician is not available right now.');
         }
         $future = $b['scheduled_at'] && strtotime($b['scheduled_at']) > time() + max(10, (int)setting('schedule_start_before_min', 45)) * 60;
         if (!$future && technician_active_job((int)$o['technician_id'])) {
-            throw new RuntimeException('Technician kisi aur order par chala gaya.');
+            throw new RuntimeException('The technician went to another order.');
         }
         if ($future && q_val("SELECT COUNT(*) FROM bookings WHERE technician_id = ? AND status = 'booked' AND ABS(TIMESTAMPDIFF(MINUTE, scheduled_at, ?)) < 120", [$o['technician_id'], $b['scheduled_at']])) {
-            throw new RuntimeException('Technician ka us waqt aik aur scheduled order hai.');
+            throw new RuntimeException('The technician has another scheduled order at that time.');
         }
         $price = $acceptedBy === 'customer' ? (float)$o['tech_price'] : (float)$o['customer_counter'];
         q("UPDATE bookings SET status = ?, technician_id = ?, final_price = ?, technician_price = ?, accepted_at = NOW() WHERE id = ?", [
@@ -178,11 +178,11 @@ function booking_assign(int $bookingId, int $offerId, string $acceptedBy): array
     nf_after_assign($bookingId);
     if ($future) {
         $when = schedule_label($b['scheduled_at']);
-        notify('technician', (int)$o['technician_id'], 'Scheduled order confirm! ' . money($price), $when . ' · Order #' . $bookingId . '. Waqt se pehle yaad dilaya jayega.', 'technician/index.php', 'booking');
-        notify('customer', (int)$b['customer_id'], 'Booking confirm ✅', $when . ' ko technician aayega. Qeemat tay: ' . money($price) . '.', 'customer/ride.php?id=' . $bookingId, 'booking');
+        notify('technician', (int)$o['technician_id'], 'Scheduled order confirm! ' . money($price), $when . ' · Order #' . $bookingId . '. You will be reminded before the time.', 'technician/index.php', 'booking');
+        notify('customer', (int)$b['customer_id'], 'Booking confirm ✅', $when . ' the technician will come. Agreed price: ' . money($price) . '.', 'customer/ride.php?id=' . $bookingId, 'booking');
     } else {
-        notify('technician', (int)$o['technician_id'], 'Order mil gaya! ' . money($price), 'Customer ki location par jayein. Order #' . $bookingId, 'technician/job.php?id=' . $bookingId, 'booking');
-        notify('customer', (int)$b['customer_id'], 'Technician aa raha hai', 'Qeemat tay: ' . money($price) . '. Live location dekhein.', 'customer/ride.php?id=' . $bookingId, 'booking');
+        notify('technician', (int)$o['technician_id'], 'Got the order! ' . money($price), 'Go to the customer location. Order #' . $bookingId, 'technician/job.php?id=' . $bookingId, 'booking');
+        notify('customer', (int)$b['customer_id'], 'Technician is on the way', 'Agreed price: ' . money($price) . '. See live location.', 'customer/ride.php?id=' . $bookingId, 'booking');
     }
     return ['price' => $price, 'booked' => $future];
 }
@@ -196,15 +196,15 @@ function booking_set_status(array $b, string $status, array $me, string $reason 
         'admin' => ['searching' => ['cancelled'], 'booked' => ['cancelled'], 'accepted' => ['cancelled', 'completed'], 'arrived' => ['cancelled', 'completed'], 'in_progress' => ['cancelled', 'completed']],
     ];
     if (!in_array($status, $allowed[$me['type']][$b['status']] ?? [], true)) {
-        throw new RuntimeException('Ye step abhi possible nahi.');
+        throw new RuntimeException('This step is not possible right now.');
     }
     if ($me['type'] === 'technician' && photos_required()) {
         $photos = booking_photos($id);
         if ($status === 'in_progress' && !$photos['before']) {
-            throw new RuntimeException('Kaam shuru karne se pehle "Before" photo lagayein.');
+            throw new RuntimeException('Add the "Before" photo before starting the job.');
         }
         if ($status === 'completed' && !$photos['after']) {
-            throw new RuntimeException('Kaam mukammal karne se pehle "After" photo lagayein.');
+            throw new RuntimeException('Add the "After" photo before completing the job.');
         }
     }
     $stamp = ['arrived' => 'arrived_at', 'in_progress' => 'started_at', 'completed' => 'completed_at', 'cancelled' => 'cancelled_at'][$status];
@@ -218,7 +218,7 @@ function booking_set_status(array $b, string $status, array $me, string $reason 
         q("UPDATE booking_offers SET status = 'withdrawn' WHERE booking_id = ? AND technician_id = ?", [$id, $me['id']]);
         q('INSERT IGNORE INTO booking_declines (booking_id, technician_id) VALUES (?, ?)', [$id, $me['id']]);
         q("UPDATE calls SET status = 'ended' WHERE booking_id = ? AND status IN ('ringing','accepted')", [$id]);
-        notify('customer', (int)$b['customer_id'], 'Technician ne cancel kar diya', 'Fikar na karein, hum naya technician dhoond rahe hain.' . ($reason ? ' Wajah: ' . $reason : ''), 'customer/ride.php?id=' . $id, 'booking');
+        notify('customer', (int)$b['customer_id'], 'Technician cancelled', 'Don’t worry, we are looking for a new technician.' . ($reason ? ' Reason: ' . $reason : ''), 'customer/ride.php?id=' . $id, 'booking');
         return;
     }
 
@@ -229,7 +229,7 @@ function booking_set_status(array $b, string $status, array $me, string $reason 
     $extra = $status === 'cancelled' ? ', cancelled_by = ' . db()->quote($me['type']) . ', cancel_reason = ' . db()->quote(mb_substr($reason, 0, 250)) : '';
     $st = q("UPDATE bookings SET status = ?, $stamp = NOW() $lock $extra WHERE id = ? AND status = ?", [$status, $id, $b['status']]);
     if ($st->rowCount() === 0) {
-        throw new RuntimeException('Order update ho chuka hai, page refresh karein.');
+        throw new RuntimeException('The order has been updated, refresh the page.');
     }
     if ($status === 'cancelled') {
         q("UPDATE booking_offers SET status = 'expired' WHERE booking_id = ? AND status IN ('pending','countered')", [$id]);
@@ -245,18 +245,18 @@ function booking_set_status(array $b, string $status, array $me, string $reason 
     nf_after_status($b, $status, $me);
 
     $msgs = [
-        'arrived' => ['customer', 'Technician pohanch gaya', $b['tech_name'] . ' aap ki location par hai.'],
-        'in_progress' => ['customer', 'Kaam shuru', 'Technician ne kaam shuru kar diya.'],
-        'completed' => ['customer', 'Order mukammal', 'Shukriya! ' . (booking_cash_due($b) > 0 ? money(booking_cash_due($b)) . ' ada karein aur rating dein.' : 'Payment ho chuki hai. Rating dein.')],
+        'arrived' => ['customer', 'Technician has arrived', $b['tech_name'] . ' is at your location.'],
+        'in_progress' => ['customer', 'Job started', 'The technician has started the job.'],
+        'completed' => ['customer', 'Order completed', 'Thank you! ' . (booking_cash_due($b) > 0 ? money(booking_cash_due($b)) . ' is due. Please pay and give a rating.' : 'Payment done. Please give a rating.')],
     ];
     if (isset($msgs[$status])) {
         notify($msgs[$status][0], (int)$b['customer_id'], $msgs[$status][1], $msgs[$status][2], 'customer/ride.php?id=' . $id, 'booking');
     }
     if ($status === 'cancelled' && $b['technician_id'] && $me['type'] !== 'technician') {
-        notify('technician', (int)$b['technician_id'], 'Order cancel ho gaya', 'Order #' . $id . ' cancel kar diya gaya.' . ($reason ? ' Wajah: ' . $reason : ''), 'technician/index.php', 'booking');
+        notify('technician', (int)$b['technician_id'], 'Order cancelled', 'Order #' . $id . ' has been cancelled.' . ($reason ? ' Reason: ' . $reason : ''), 'technician/index.php', 'booking');
     }
     if ($status === 'cancelled' && $me['type'] === 'admin') {
-        notify('customer', (int)$b['customer_id'], 'Order cancel', 'Admin ne order #' . $id . ' cancel kar diya.', 'customer/history.php', 'booking');
+        notify('customer', (int)$b['customer_id'], 'Order cancel', 'Admin cancelled order #' . $id . '.', 'customer/history.php', 'booking');
     }
 }
 
@@ -338,7 +338,7 @@ function booking_state(array $b, array $me): array
 function booking_rate(array $b, int $rating, string $comment): void
 {
     if ($b['status'] !== 'completed' || !$b['technician_id']) {
-        throw new RuntimeException('Rating sirf mukammal order par.');
+        throw new RuntimeException('Rating only on completed orders.');
     }
     $rating = max(1, min(5, $rating));
     q('INSERT IGNORE INTO reviews (booking_id, customer_id, technician_id, rating, comment) VALUES (?, ?, ?, ?, ?)', [
@@ -347,7 +347,7 @@ function booking_rate(array $b, int $rating, string $comment): void
     q('UPDATE technicians t SET rating = (SELECT ROUND(AVG(rating), 2) FROM reviews WHERE technician_id = t.id), rating_count = (SELECT COUNT(*) FROM reviews WHERE technician_id = t.id) WHERE id = ?', [$b['technician_id']]);
     tech_refresh_level((int)$b['technician_id']);
     tech_autoblock_check((int)$b['technician_id']);
-    notify('technician', (int)$b['technician_id'], 'Nayi rating: ' . $rating . '★', $comment !== '' ? mb_substr($comment, 0, 120) : 'Customer ne aap ko rating di.', 'technician/history.php', 'review');
+    notify('technician', (int)$b['technician_id'], 'New rating: ' . $rating . '★', $comment !== '' ? mb_substr($comment, 0, 120) : 'A customer rated you.', 'technician/history.php', 'review');
 }
 
 /** Road route for an order where the technician is on the way (cached on the booking for 60 s). */

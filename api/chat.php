@@ -9,22 +9,22 @@ session_write_close();
 
 $b = booking_for(input_int('booking_id'), $me);
 if (!$b || !$b['technician_id'] && $me['type'] !== 'admin') {
-    json_fail('Chat available nahi.', 404);
+    json_fail('Chat not available.', 404);
 }
 $locked = booking_is_closed($b);
 if ($locked && $me['type'] !== 'admin') {
-    json_out(['ok' => false, 'locked' => true, 'error' => 'Ye order mukammal ho chuka hai. Chat band ho gayi hai.'], 410);
+    json_out(['ok' => false, 'locked' => true, 'error' => 'This order is completed. The chat is closed.'], 410);
 }
 $techId = (int)$b['technician_id'];
 $custId = (int)$b['customer_id'];
 
 if (is_post()) {
     if ($me['type'] === 'admin') {
-        json_fail('Admin is chat mein message nahi bhej sakta.', 403);
+        json_fail('Admin cannot send messages in this chat.', 403);
     }
     $msg = trim(input('message'));
     if ($msg === '' || mb_strlen($msg) > 1000) {
-        json_fail('Message 1 se 1000 characters ka ho.');
+        json_fail('Message must be 1 to 1000 characters.');
     }
     $msg = mask_text_numbers($msg);
     [$toType, $toId] = $me['type'] === 'customer' ? ['technician', $techId] : ['customer', $custId];
@@ -32,7 +32,7 @@ if (is_post()) {
         $b['id'], $me['type'], $me['id'], $toType, $toId, $msg,
     ]);
     $link = $toType === 'customer' ? 'chat.php?booking=' . $b['id'] : 'chat.php?booking=' . $b['id'];
-    notify($toType, $toId, 'Naya message: ' . $me['name'], mb_substr($msg, 0, 120), $link, 'chat');
+    notify($toType, $toId, 'New message: ' . $me['name'], mb_substr($msg, 0, 120), $link, 'chat');
     json_out(['ok' => true, 'id' => (int)db()->lastInsertId()]);
 }
 

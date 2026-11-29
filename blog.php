@@ -5,9 +5,9 @@ $p = paginate($total, 9);
 $posts = q("SELECT * FROM blog_posts WHERE status = 'published' ORDER BY published_at DESC LIMIT {$p['limit']} OFFSET {$p['offset']}")->fetchAll();
 public_header('Blog', 'blog');
 ?>
-<section class="bg-ink text-white"><div class="mx-auto max-w-6xl px-4 py-16"><h1 class="text-4xl font-extrabold md:text-5xl">BulaoJi Blog</h1><p class="mt-3 text-lg text-slate-300">Tips, guides aur khabrein</p></div></section>
+<section class="bg-ink text-white"><div class="mx-auto max-w-6xl px-4 py-16"><h1 class="text-4xl font-extrabold md:text-5xl">BulaoJi Blog</h1><p class="mt-3 text-lg text-slate-300">Tips, guides and news</p></div></section>
 <section class="mx-auto max-w-6xl px-4 py-12">
-  <?php if (!$posts): ?><p class="py-12 text-center text-slate-400">Abhi koi post nahi</p><?php endif; ?>
+  <?php if (!$posts): ?><p class="py-12 text-center text-slate-400">No posts yet</p><?php endif; ?>
   <div class="grid gap-6 md:grid-cols-3">
     <?php foreach ($posts as $post): ?>
       <a href="<?= e(url('post.php?slug=' . urlencode($post['slug']))) ?>" class="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-1 hover:shadow-xl">

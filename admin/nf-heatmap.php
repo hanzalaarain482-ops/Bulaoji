@@ -41,16 +41,16 @@ admin_header('Orders heatmap', 'nf-heatmap', ['map' => true]);
 echo nf_admin_bar('heatmap');
 ?>
 <form class="mb-4 flex flex-wrap items-end gap-2">
-  <div><label class="label">Muddat</label><select class="field !py-2" name="days"><?php foreach ([1 => 'Aaj (24h)', 7 => '7 din', 30 => '30 din', 90 => '3 mahine', 365 => 'Saal'] as $k => $l): ?><option value="<?= $k ?>" <?= $days === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></div>
-  <div><label class="label">Service</label><select class="field !py-2" name="cat"><option value="0">Sab</option><?php foreach ($cats as $c): ?><option value="<?= (int)$c['id'] ?>" <?= $cat === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
-  <div><label class="label">Orders</label><select class="field !py-2" name="s"><option value="all">Sab requests</option><option value="done" <?= $status === 'done' ? 'selected' : '' ?>>Sirf mukammal</option></select></div>
-  <button class="btn btn-dark !py-2">Dikhayein</button>
-  <?php if ($demo): ?><span class="rounded-xl bg-violet-100 px-3 py-2 text-xs font-extrabold text-violet-700">DEMO: abhi asal orders ki location nahi, namoona dikh raha hai</span><?php endif; ?>
+  <div><label class="label">Period</label><select class="field !py-2" name="days"><?php foreach ([1 => 'Today (24h)', 7 => '7 days', 30 => '30 days', 90 => '3 months', 365 => 'Year'] as $k => $l): ?><option value="<?= $k ?>" <?= $days === $k ? 'selected' : '' ?>><?= $l ?></option><?php endforeach; ?></select></div>
+  <div><label class="label">Service</label><select class="field !py-2" name="cat"><option value="0">All</option><?php foreach ($cats as $c): ?><option value="<?= (int)$c['id'] ?>" <?= $cat === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div>
+  <div><label class="label">Orders</label><select class="field !py-2" name="s"><option value="all">All requests</option><option value="done" <?= $status === 'done' ? 'selected' : '' ?>>Completed only</option></select></div>
+  <button class="btn btn-dark !py-2">Show</button>
+  <?php if ($demo): ?><span class="rounded-xl bg-violet-100 px-3 py-2 text-xs font-extrabold text-violet-700">DEMO: no real order locations yet, showing a sample</span><?php endif; ?>
 </form>
 <div id="hmap" class="h-[520px] overflow-hidden rounded-2xl border border-slate-200"></div>
-<p class="mt-2 text-xs text-slate-500">Bara aur gehra laal = zyada orders. "Expire" zyada hon to us area mein technicians kam hain: wahan naye technicians bharti karein.</p>
+<p class="mt-2 text-xs text-slate-500">Bigger and deeper red = more orders. If there are many "Expired" orders, there are too few technicians in that area: recruit new technicians there.</p>
 <?php admin_card_start('Top areas'); ?>
-<div class="overflow-x-auto"><table class="tbl"><tr><th>Area</th><th>Requests</th><th>Mukammal</th><th>Technician nahi mila</th><th>GMV</th></tr>
+<div class="overflow-x-auto"><table class="tbl"><tr><th>Area</th><th>Requests</th><th>Completed</th><th>No technician found</th><th>GMV</th></tr>
 <?php foreach (array_slice($areas, 0, 15, true) as $a => $s): ?><tr><td class="font-bold"><?= e($a) ?></td><td><?= (int)$s['n'] ?></td><td><?= (int)$s['done'] ?></td><td class="<?= $s['missed'] > $s['n'] * 0.2 ? 'font-bold text-rose-600' : '' ?>"><?= (int)$s['missed'] ?></td><td><?= money($s['gmv']) ?></td></tr><?php endforeach; ?>
 </table></div>
 <?php admin_card_end(); ob_start(); ?>

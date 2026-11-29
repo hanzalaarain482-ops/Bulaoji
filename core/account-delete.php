@@ -11,7 +11,7 @@ function account_delete_blocker(string $type, int $id): ?string
     $col = $type === 'technician' ? 'technician_id' : 'customer_id';
     $active = q_val("SELECT id FROM bookings WHERE $col = ? AND status IN ('searching','booked','accepted','arrived','in_progress') LIMIT 1", [$id]);
     if ($active) {
-        return 'Pehle apna chalta hua / scheduled order #' . $active . ' mukammal ya cancel karein.';
+        return 'First complete or cancel your ongoing / scheduled order #' . $active . ' first.';
     }
     return null;
 }
@@ -19,7 +19,7 @@ function account_delete_blocker(string $type, int $id): ?string
 function account_delete(string $type, int $id): void
 {
     if (!in_array($type, ['customer', 'technician'], true)) {
-        throw new RuntimeException('Ye account yahan se delete nahi ho sakta.');
+        throw new RuntimeException('This account cannot be deleted from here.');
     }
     $files = [];
     $anonPhone = 'deleted-' . $id . '-' . bin2hex(random_bytes(4));
@@ -30,7 +30,7 @@ function account_delete(string $type, int $id): void
         if ($type === 'technician') {
             $t = q_one('SELECT avatar FROM technicians WHERE id = ?', [$id]);
             if (!$t) {
-                throw new RuntimeException('Account nahi mila.');
+                throw new RuntimeException('Account not found.');
             }
             $files[] = $t['avatar'];
             foreach (q('SELECT file_path FROM technician_documents WHERE technician_id = ?', [$id])->fetchAll() as $d) {
@@ -51,7 +51,7 @@ function account_delete(string $type, int $id): void
         } else {
             $u = q_one("SELECT avatar, role FROM users WHERE id = ?", [$id]);
             if (!$u || $u['role'] !== 'customer') {
-                throw new RuntimeException('Account nahi mila.');
+                throw new RuntimeException('Account not found.');
             }
             $files[] = $u['avatar'];
             foreach (q('SELECT customer_image_path FROM bookings WHERE customer_id = ? AND customer_image_path IS NOT NULL', [$id])->fetchAll() as $b) {
@@ -79,7 +79,7 @@ function account_delete(string $type, int $id): void
         delete_upload($f);
     }
     if (function_exists('notify_admins')) {
-        notify_admins('Account deleted', ucfirst($type) . ' #' . $id . ' ne apna account delete kar diya.', $type === 'technician' ? 'admin/technicians.php' : 'admin/customers.php');
+        notify_admins('Account deleted', ucfirst($type) . ' #' . $id . ' deleted their account.', $type === 'technician' ? 'admin/technicians.php' : 'admin/customers.php');
     }
 }
 
@@ -97,11 +97,11 @@ function logout_now(): void
 /** The delete box shown on both profile pages. */
 function account_delete_box(): string
 {
-    return '<details class="card mt-4 p-5" id="delete-account"><summary class="cursor-pointer font-bold text-rose-600"><i class="fa-solid fa-user-xmark mr-1"></i> Account delete karein</summary>'
-        . '<p class="mt-3 text-sm text-slate-600">Aap ka naam, phone, email, CNIC, documents, photos, location aur chats delete ho jayenge. Orders aur payment ka hisaab bina naam ke 1 saal tak rakha jata hai (qanooni aur fraud ki wajah se). Wallet mein bachi raqam wapas nahi milegi, pehle withdraw kar lein. Ye wapas nahi ho sakta.</p>'
-        . '<form method="post" action="' . e(url('delete-account.php')) . '" class="mt-3 grid gap-3" onsubmit="return confirm(\'Pakka? Account hamesha ke liye delete ho jayega.\')">' . csrf_field()
-        . '<input type="hidden" name="action" value="delete"><input class="field" type="password" name="password" placeholder="Apna password likhein" required autocomplete="current-password">'
-        . '<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="sure" value="1" required> Haan, mera account delete kar dein</label>'
-        . '<button class="btn bg-rose-600 text-white hover:bg-rose-700">Account delete karein</button></form>'
-        . '<p class="mt-2 text-xs text-slate-500">Password bhool gaye? <a class="underline" href="' . e(url('delete-account.php')) . '">Yahan se request bhejein</a>.</p></details>';
+    return '<details class="card mt-4 p-5" id="delete-account"><summary class="cursor-pointer font-bold text-rose-600"><i class="fa-solid fa-user-xmark mr-1"></i> Delete account</summary>'
+        . '<p class="mt-3 text-sm text-slate-600">Your name, phone, email, CNIC, documents, photos, location and chats will be deleted. Order and payment records are kept without your name for 1 year (for legal and fraud reasons). Any money left in your wallet will not be returned, so withdraw it first. This cannot be undone.</p>'
+        . '<form method="post" action="' . e(url('delete-account.php')) . '" class="mt-3 grid gap-3" onsubmit="return confirm(\'Are you sure? The account will be deleted forever.\')">' . csrf_field()
+        . '<input type="hidden" name="action" value="delete"><input class="field" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password">'
+        . '<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="sure" value="1" required> Yes, delete my account</label>'
+        . '<button class="btn bg-rose-600 text-white hover:bg-rose-700">Delete account</button></form>'
+        . '<p class="mt-2 text-xs text-slate-500">Forgot password? <a class="underline" href="' . e(url('delete-account.php')) . '">Send a request here</a>.</p></details>';
 }

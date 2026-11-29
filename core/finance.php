@@ -73,10 +73,10 @@ function finance_enforce_one(int $techId, bool $checkTimeReached = true): void
     $overdue = tech_fee_overdue($techId);
     if ((int)$t['fee_suspended'] === 0 && $overdue > 0 && $checkTimeReached) {
         q('UPDATE technicians SET fee_suspended = 1, is_online = 0, suspended_reason = ? WHERE id = ?', [BJ_FEE_SUSPEND_MESSAGE, $techId]);
-        notify('technician', $techId, 'Account suspended', BJ_FEE_SUSPEND_MESSAGE . ' Due: ' . money($overdue) . '. Wallet mein ja kar fee ada karein.', 'technician/wallet.php', 'fee');
+        notify('technician', $techId, 'Account suspended', BJ_FEE_SUSPEND_MESSAGE . ' Due: ' . money($overdue) . '. Go to Wallet and pay the fee.', 'technician/wallet.php', 'fee');
     } elseif ((int)$t['fee_suspended'] === 1 && $overdue <= 0) {
         q('UPDATE technicians SET fee_suspended = 0, suspended_reason = NULL WHERE id = ?', [$techId]);
-        notify('technician', $techId, 'Account active', 'Shukriya! Aap ki fee mil gayi. Ab aap dobara online ho sakte hain.', 'technician/index.php', 'fee');
+        notify('technician', $techId, 'Account active', 'Thank you! We received your fee. You can go online again now.', 'technician/index.php', 'fee');
     }
 }
 
@@ -94,7 +94,7 @@ function finance_run(): array
         q("UPDATE bookings SET status = 'expired', chat_locked = 1 WHERE id = ? AND status = 'searching'", [$b['id']]);
         q("UPDATE booking_offers SET status = 'expired' WHERE booking_id = ? AND status IN ('pending','countered')", [$b['id']]);
         booking_refund_to_wallet((int)$b['id']);
-        notify('customer', (int)$b['customer_id'], 'Request expire ho gayi', 'Koi technician nahi mila. Qeemat barha kar dobara try karein.', 'customer/request.php', 'booking');
+        notify('customer', (int)$b['customer_id'], 'Request expired', 'No technician found. Raise the price and try again.', 'customer/request.php', 'booking');
     }
     schedule_run();
     nf_housekeeping();

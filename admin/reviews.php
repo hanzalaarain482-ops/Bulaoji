@@ -7,7 +7,7 @@ if (is_post()) {
     if ($r) {
         q('DELETE FROM reviews WHERE id = ?', [input_int('id')]);
         q('UPDATE technicians t SET rating = COALESCE((SELECT ROUND(AVG(rating),2) FROM reviews WHERE technician_id = t.id),0), rating_count = (SELECT COUNT(*) FROM reviews WHERE technician_id = t.id) WHERE id = ?', [$r['technician_id']]);
-        flash('ok', 'Review delete ho gaya.');
+        flash('ok', 'Review deleted.');
     }
     redirect('admin/reviews.php');
 }

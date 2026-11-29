@@ -7,6 +7,6 @@ $lat = input_float('lat');
 $lng = input_float('lng');
 $cat = input_int('category_id');
 if ($lat === null || $lng === null || $cat <= 0) {
-    json_fail('Location aur service chunein.');
+    json_fail('Choose location and service.');
 }
 json_out(fare_estimate($cat, $lat, $lng));

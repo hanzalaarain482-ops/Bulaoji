@@ -5,7 +5,7 @@ if (!is_post()) {
     json_fail('POST only', 405);
 }
 if (!csrf_ok()) {
-    json_fail('Session expired. Page refresh karein.', 419);
+    json_fail('Session expired. Refresh the page.', 419);
 }
 $action = input('action');
 $role = input('as') === 'technician' ? 'technician' : 'customer';
@@ -20,26 +20,26 @@ $findAccount = static function () use ($role, $phone): ?array {
 
 if ($action === 'send') {
     if ($purpose === 'login' && !otp_login_on()) {
-        json_fail('OTP login band hai.');
+        json_fail('OTP login is off.');
     }
     if (login_blocked('otp:' . $phone)) {
-        json_fail('Bahut zyada koshishein. 15 minute baad try karein.');
+        json_fail('Too many attempts. Try again after 15 minutes.');
     }
     $acc = $findAccount();
     if ($purpose === 'login' && $acc && ($acc['role'] ?? '') === 'admin') {
-        json_fail('Admin password se login kare.');
+        json_fail('Admin should log in with password.');
     }
     if ($purpose === 'login' && !$acc) {
-        json_fail($role === 'technician' ? 'Is number par partner account nahi. Pehle register karein.' : 'Is number par account nahi. Pehle sign up karein.');
+        json_fail($role === 'technician' ? 'No partner account with this number. Please register first.' : 'No account with this number. Please sign up first.');
     }
     if ($purpose === 'signup' && $acc) {
-        json_fail('Ye number pehle se registered hai. Login karein.');
+        json_fail('This number is already registered. Please log in.');
     }
     $r = otp_send($phone, $purpose . ':' . $role, input('channel'));
     if (!$r['ok']) {
         json_fail($r['error']);
     }
-    $out = ['ok' => true, 'channel' => $r['channel'], 'message' => ['sms' => 'Code SMS par bhej diya gaya.', 'whatsapp' => 'Code WhatsApp par bhej diya gaya.', 'screen' => 'Testing mode: code neeche likha hai.'][$r['channel']]];
+    $out = ['ok' => true, 'channel' => $r['channel'], 'message' => ['sms' => 'Code sent by SMS.', 'whatsapp' => 'Code sent on WhatsApp.', 'screen' => 'Testing mode: the code is written below.'][$r['channel']]];
     if (!empty($r['test_code'])) {
         $out['test_code'] = $r['test_code'];
     }
@@ -48,33 +48,33 @@ if ($action === 'send') {
 
 if ($action === 'login') {
     if (!otp_login_on()) {
-        json_fail('OTP login band hai.');
+        json_fail('OTP login is off.');
     }
     $key = 'otp:' . $phone;
     if (login_blocked($key)) {
-        json_fail('Bahut zyada koshishein. 15 minute baad try karein.');
+        json_fail('Too many attempts. Try again after 15 minutes.');
     }
     if (!otp_verify($phone, 'login:' . $role, input('code'))) {
         login_failed($key);
-        json_fail('Code ghalat ya purana hai.');
+        json_fail('Code is wrong or expired.');
     }
     $acc = $findAccount();
     if (!$acc) {
-        json_fail('Account nahi mila.');
+        json_fail('Account not found.');
     }
     login_cleared($key);
     if ($role === 'technician') {
         if ($acc['status'] === 'blocked') {
-            json_fail('Aap ka partner account band hai. Support se rabta karein.');
+            json_fail('Your partner account is disabled. Please contact support.');
         }
         login_as('technician', (int)$acc['id'], $acc['name']);
         json_out(['ok' => true, 'redirect' => url('technician/index.php')]);
     }
     if ($acc['role'] === 'admin') {
-        json_fail('Admin password se login kare.');
+        json_fail('Admin should log in with password.');
     }
     if ($acc['status'] !== 'active') {
-        json_fail('Aap ka account block hai. Support se rabta karein.');
+        json_fail('Your account is blocked. Please contact support.');
     }
     q('UPDATE users SET phone_verified_at = COALESCE(phone_verified_at, NOW()) WHERE id = ?', [$acc['id']]);
     $type = $acc['role'] === 'admin' ? 'admin' : 'customer';

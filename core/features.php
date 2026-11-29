@@ -25,13 +25,13 @@ function surge_now(float $lat, float $lng): array
     $night = $start > $end ? ($h >= $start || $h < $end) : ($h >= $start && $h < $end);
     if ($night && (float)setting('surge_night_multiplier', 1.2) > 1) {
         $m = max($m, (float)setting('surge_night_multiplier', 1.2));
-        $reasons[] = 'Raat';
+        $reasons[] = 'Night';
     }
     if (setting('surge_rain_on', '0') === '1' || is_raining_at($lat, $lng)) {
         $rain = (float)setting('surge_rain_multiplier', 1.5);
         if ($rain > 1) {
             $m = $night ? $m + ($rain - 1) : max($m, $rain);
-            $reasons[] = 'Barish';
+            $reasons[] = 'Rain';
         }
     }
     $m = min($m, max(1.0, (float)setting('surge_max', 1.5)));
@@ -47,33 +47,33 @@ function promo_check(string $code, int $customerId, float $price, int $categoryI
 {
     $code = strtoupper(trim($code));
     if ($code === '') {
-        return ['ok' => false, 'error' => 'Promo code likhein.'];
+        return ['ok' => false, 'error' => 'Enter a promo code.'];
     }
     $p = q_one("SELECT * FROM promo_codes WHERE code = ? AND status = 'active'", [$code]);
     if (!$p || (!empty($p['festival']) && !feature_on('festival'))) {
-        return ['ok' => false, 'error' => 'Ye promo code sahi nahi.'];
+        return ['ok' => false, 'error' => 'This promo code is not valid.'];
     }
     if ($p['starts_at'] && strtotime($p['starts_at']) > time()) {
-        return ['ok' => false, 'error' => 'Ye promo abhi shuru nahi hua.'];
+        return ['ok' => false, 'error' => 'This promo has not started yet.'];
     }
     if ($p['ends_at'] && strtotime($p['ends_at']) < time()) {
-        return ['ok' => false, 'error' => 'Ye promo khatam ho chuka hai.'];
+        return ['ok' => false, 'error' => 'This promo has ended.'];
     }
     if ($p['usage_limit'] !== null && (int)$p['used_count'] >= (int)$p['usage_limit']) {
-        return ['ok' => false, 'error' => 'Ye promo poora istemal ho chuka hai.'];
+        return ['ok' => false, 'error' => 'This promo has been fully used.'];
     }
     if ($p['category_id'] && (int)$p['category_id'] !== $categoryId) {
-        return ['ok' => false, 'error' => 'Ye promo is service par nahi lagta.'];
+        return ['ok' => false, 'error' => 'This promo does not apply to this service.'];
     }
     if ($price < (float)$p['min_order']) {
-        return ['ok' => false, 'error' => 'Ye promo kam se kam ' . money($p['min_order']) . ' ke order par lagta hai.'];
+        return ['ok' => false, 'error' => 'This promo applies to orders of at least ' . money($p['min_order']) . '.'];
     }
     $used = (int)q_val('SELECT COUNT(*) FROM promo_redemptions WHERE promo_id = ? AND customer_id = ?', [$p['id'], $customerId]);
     if ($used >= max(1, (int)$p['per_user_limit'])) {
-        return ['ok' => false, 'error' => 'Aap ye promo pehle istemal kar chuke hain.'];
+        return ['ok' => false, 'error' => 'You have already used this promo.'];
     }
     if ((int)$p['new_users_only'] === 1 && q_val("SELECT COUNT(*) FROM bookings WHERE customer_id = ? AND status = 'completed'", [$customerId]) > 0) {
-        return ['ok' => false, 'error' => 'Ye promo sirf pehle order ke liye hai.'];
+        return ['ok' => false, 'error' => 'This promo is only for the first order.'];
     }
     $d = $p['discount_type'] === 'percent' ? $price * (float)$p['discount_value'] / 100 : (float)$p['discount_value'];
     if ($p['max_discount'] !== null && (float)$p['max_discount'] > 0) {
@@ -81,7 +81,7 @@ function promo_check(string $code, int $customerId, float $price, int $categoryI
     }
     $d = (int)floor(min($d, $price * 0.9));
     if ($d <= 0) {
-        return ['ok' => false, 'error' => 'Is order par discount nahi banta.'];
+        return ['ok' => false, 'error' => 'No discount applies to this order.'];
     }
     return ['ok' => true, 'promo' => $p, 'discount' => $d, 'label' => $p['title'] ?: $p['code']];
 }
@@ -155,12 +155,12 @@ function referral_after_completion(array $b): void
     if ($u && $u['referred_by'] && (int)$u['referral_rewarded'] === 0) {
         q('UPDATE users SET referral_rewarded = 1 WHERE id = ? AND referral_rewarded = 0', [$u['id']]);
         $bonus = (float)setting('referral_bonus_referrer', 100);
-        if ($bonus > 0 && wallet_add('customer', (int)$u['referred_by'], $bonus, 'referral', (int)$u['id'], 'Dost ' . $u['name'] . ' ne pehla order kiya')) {
-            notify('customer', (int)$u['referred_by'], 'Referral bonus ' . money($bonus) . '! 🎉', $u['name'] . ' ne BulaoJi par pehla order mukammal kiya. Bonus wallet mein.', 'customer/wallet.php', 'payment');
+        if ($bonus > 0 && wallet_add('customer', (int)$u['referred_by'], $bonus, 'referral', (int)$u['id'], 'Friend ' . $u['name'] . ' placed their first order')) {
+            notify('customer', (int)$u['referred_by'], 'Referral bonus ' . money($bonus) . '! 🎉', $u['name'] . ' completed their first order on BulaoJi. Bonus in wallet.', 'customer/wallet.php', 'payment');
         }
         $welcome = (float)setting('referral_bonus_new', 100);
         if ($welcome > 0 && wallet_add('customer', (int)$u['id'], $welcome, 'signup_bonus', (int)$u['id'], 'Referral welcome bonus')) {
-            notify('customer', (int)$u['id'], 'Welcome bonus ' . money($welcome) . '! 🎁', 'Pehla order mukammal karne ka shukriya. Bonus wallet mein, agle order par istemal karein.', 'customer/wallet.php', 'payment');
+            notify('customer', (int)$u['id'], 'Welcome bonus ' . money($welcome) . '! 🎁', 'Thank you for completing your first order. The bonus is in your wallet, use it on your next order.', 'customer/wallet.php', 'payment');
         }
     }
     if (!$b['technician_id']) {
@@ -172,7 +172,7 @@ function referral_after_completion(array $b): void
         $bonus = (float)setting('tech_referral_bonus', 300);
         if ($bonus > 0) {
             q("INSERT INTO fee_ledger (technician_id, type, amount, ledger_date, note) VALUES (?, 'adjustment', ?, CURDATE(), ?)", [$t['referred_by'], $bonus, 'Referral bonus: ' . $t['name']]);
-            notify('technician', (int)$t['referred_by'], 'Referral bonus ' . money($bonus) . '! 🎉', $t['name'] . ' ne ' . (int)setting('tech_referral_jobs', 5) . ' jobs mukammal kar li. Bonus aap ki fee mein se kam kar diya gaya.', 'technician/wallet.php', 'fee');
+            notify('technician', (int)$t['referred_by'], 'Referral bonus ' . money($bonus) . '! 🎉', $t['name'] . ' completed ' . (int)setting('tech_referral_jobs', 5) . ' jobs. The bonus has been deducted from your fee.', 'technician/wallet.php', 'fee');
         }
     }
 }
@@ -205,7 +205,7 @@ function tech_refresh_level(int $techId): string
     }
     q('UPDATE technicians SET level = ?, jobs_done = ? WHERE id = ?', [$level, $jobs, $techId]);
     if ($level !== $t['level'] && array_search($level, array_keys(BJ_LEVELS)) < array_search($t['level'], array_keys(BJ_LEVELS))) {
-        notify('technician', $techId, 'Mubarak! Aap ' . BJ_LEVELS[$level][0] . ' level par aa gaye ' . BJ_LEVELS[$level][1], 'Ab aap ko requests pehle milengi.', 'technician/profile.php', 'account');
+        notify('technician', $techId, 'Congratulations! You reached ' . BJ_LEVELS[$level][0] . ' level ' . BJ_LEVELS[$level][1], 'You will now get requests first.', 'technician/profile.php', 'account');
     }
     return $level;
 }
@@ -244,21 +244,21 @@ function tech_autoblock_check(int $techId): void
 
     $reason = null;
     if ((int)$t['rating_count'] >= $minReviews && (float)$t['rating'] < $minRating) {
-        $reason = 'Auto-suspended: rating ' . number_format((float)$t['rating'], 1) . ' (' . $minRating . ' se kam).';
+        $reason = 'Auto-suspended: rating ' . number_format((float)$t['rating'], 1) . ' (below ' . $minRating . ').';
     } elseif ($cancels >= $limit) {
-        $reason = 'Auto-suspended: ' . $days . ' din mein ' . $cancels . ' orders cancel kiye.';
+        $reason = 'Auto-suspended: ' . $cancels . ' orders cancelled in ' . $days . ' days.';
     }
     if ($reason) {
         q("UPDATE technicians SET status = 'suspended', is_online = 0, admin_note = ? WHERE id = ? AND status = 'approved'", [$reason, $techId]);
-        notify('technician', $techId, 'Account suspend', $reason . ' Support se rabta karein.', 'technician/index.php', 'account');
+        notify('technician', $techId, 'Account suspend', $reason . ' Please contact support.', 'technician/index.php', 'account');
         notify_admins('Technician auto-suspend', $t['name'] . ': ' . $reason, 'admin/technician.php?id=' . $techId);
         return;
     }
     $warn = null;
     if ((int)$t['rating_count'] >= max(3, (int)floor($minReviews / 2)) && (float)$t['rating'] < $warnRating) {
-        $warn = 'Warning: aap ki rating ' . number_format((float)$t['rating'], 1) . ' hai. ' . $minRating . ' se kam hui to account suspend ho jayega.';
+        $warn = 'Warning: your rating is ' . number_format((float)$t['rating'], 1) . '. If it goes below ' . $minRating . ', the account will be suspended.';
     } elseif ($cancels >= max(1, $limit - 2)) {
-        $warn = 'Warning: ' . $days . ' din mein ' . $cancels . ' cancel. ' . $limit . ' par account suspend ho jayega.';
+        $warn = 'Warning: ' . $cancels . ' cancels in ' . $days . ' days. At ' . $limit . ' the account will be suspended.';
     }
     if ($warn !== $t['warning_note']) {
         q('UPDATE technicians SET warning_note = ? WHERE id = ?', [$warn, $techId]);
@@ -296,7 +296,7 @@ function plan_activate(int $techId, int $planId, string $via, ?int $paymentId = 
     q('INSERT INTO tech_subscriptions (technician_id, plan_id, starts_at, ends_at, amount, commission_percent, paid_via, payment_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
         $techId, $planId, $start, $end, $p['price'], $p['commission_percent'], $via, $paymentId,
     ]);
-    notify('technician', $techId, $p['name'] . ' plan active ✅', 'Ab ' . date('d M Y', strtotime($end)) . ' tak sirf ' . rtrim(rtrim((string)$p['commission_percent'], '0'), '.') . '% commission.', 'technician/plans.php', 'account');
+    notify('technician', $techId, $p['name'] . ' plan active ✅', 'Until ' . date('d M Y', strtotime($end)) . ' only ' . rtrim(rtrim((string)$p['commission_percent'], '0'), '.') . '% commission.', 'technician/plans.php', 'account');
 }
 
 // ------------------------------------------------------------------ scheduled bookings
@@ -309,14 +309,14 @@ function schedule_run(): void
             continue; // finishing another job; try again on the next run
         }
         q("UPDATE bookings SET status = 'accepted', accepted_at = NOW() WHERE id = ? AND status = 'booked'", [$b['id']]);
-        notify('technician', (int)$b['technician_id'], 'Scheduled order ka waqt ho gaya', 'Order #' . $b['id'] . ' (' . date('h:i A', strtotime($b['scheduled_at'])) . '). Customer ki taraf rawana ho jayein.', 'technician/job.php?id=' . $b['id'], 'booking');
-        notify('customer', (int)$b['customer_id'], 'Technician aa raha hai', 'Aap ka scheduled order #' . $b['id'] . ' shuru ho gaya. Live location dekhein.', 'customer/ride.php?id=' . $b['id'], 'booking');
+        notify('technician', (int)$b['technician_id'], 'Time for the scheduled order', 'Order #' . $b['id'] . ' (' . date('h:i A', strtotime($b['scheduled_at'])) . '). Leave for the customer now.', 'technician/job.php?id=' . $b['id'], 'booking');
+        notify('customer', (int)$b['customer_id'], 'Technician is on the way', 'Your scheduled order #' . $b['id'] . ' has started. See live location.', 'customer/ride.php?id=' . $b['id'], 'booking');
     }
     foreach (q("SELECT id, customer_id, technician_id, scheduled_at FROM bookings WHERE status = 'booked' AND reminder_sent = 0 AND scheduled_at <= NOW() + INTERVAL 3 HOUR")->fetchAll() as $b) {
         q('UPDATE bookings SET reminder_sent = 1 WHERE id = ?', [$b['id']]);
         $when = date('h:i A', strtotime($b['scheduled_at']));
-        notify('customer', (int)$b['customer_id'], 'Yaad dahani: aaj ' . $when, 'Aap ka scheduled order #' . $b['id'] . ' aaj ' . $when . ' baje hai.', 'customer/ride.php?id=' . $b['id'], 'booking');
-        notify('technician', (int)$b['technician_id'], 'Yaad dahani: aaj ' . $when, 'Scheduled order #' . $b['id'] . ' aaj ' . $when . ' baje hai.', 'technician/index.php', 'booking');
+        notify('customer', (int)$b['customer_id'], 'Reminder: today ' . $when, 'Your scheduled order #' . $b['id'] . ' today ' . $when . '.', 'customer/ride.php?id=' . $b['id'], 'booking');
+        notify('technician', (int)$b['technician_id'], 'Reminder: today ' . $when, 'Scheduled order #' . $b['id'] . ' today ' . $when . '.', 'technician/index.php', 'booking');
     }
 }
 
@@ -326,7 +326,7 @@ function schedule_label(?string $dt): string
         return '';
     }
     $ts = strtotime($dt);
-    $day = date('Y-m-d', $ts) === date('Y-m-d') ? 'Aaj' : (date('Y-m-d', $ts) === date('Y-m-d', strtotime('+1 day')) ? 'Kal' : date('D d M', $ts));
+    $day = date('Y-m-d', $ts) === date('Y-m-d') ? 'Today' : (date('Y-m-d', $ts) === date('Y-m-d', strtotime('+1 day')) ? 'Tomorrow' : date('D d M', $ts));
     return $day . ', ' . date('h:i A', $ts);
 }
 
@@ -345,12 +345,3 @@ function photos_required(): bool
     return setting('photos_required', '1') === '1';
 }
 
-// ------------------------------------------------------------------ language
-function bj_lang(): string
-{
-    if (setting('urdu_enabled', '1') !== '1') {
-        return 'roman';
-    }
-    $l = $_COOKIE['bj_lang'] ?? '';
-    return $l === 'ur' ? 'ur' : 'roman';
-}

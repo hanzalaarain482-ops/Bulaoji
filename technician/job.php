@@ -3,7 +3,7 @@ require_once __DIR__ . '/../core/bootstrap.php';
 $me = require_role('technician');
 $b = booking_for(input_int('id'), $me);
 if (!$b) {
-    flash('error', 'Order nahi mila.');
+    flash('error', 'Order not found.');
     redirect('technician/index.php');
 }
 if (booking_is_closed($b)) {
@@ -22,13 +22,13 @@ $dest = $b['customer_lat'] . ',' . $b['customer_lng'];
   <div class="mt-2 flex items-center gap-3">
     <span class="grid h-14 w-14 place-items-center rounded-full bg-blue-100 text-xl font-extrabold text-blue-700"><?= e(mb_substr((string)$b['customer_name'], 0, 1)) ?></span>
     <div class="flex-1"><p class="text-lg font-extrabold text-ink"><?= e($b['customer_name']) ?></p><p class="text-xs font-semibold text-slate-500"><?= e($b['category_name']) ?> · #<?= (int)$b['id'] ?></p></div>
-    <div class="text-right"><p class="text-xs font-bold uppercase text-slate-400">Tay shuda</p><p class="text-2xl font-extrabold text-ink"><?= money($b['final_price']) ?></p></div>
+    <div class="text-right"><p class="text-xs font-bold uppercase text-slate-400">Agreed</p><p class="text-2xl font-extrabold text-ink"><?= money($b['final_price']) ?></p></div>
   </div>
   <div class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm">
-    <?php if ((int)$b['is_emergency'] === 1): ?><p class="mb-2 rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold text-white">🚨 EMERGENCY: <?= (int)setting('nf_emergency_minutes', 30) ?> minute mein pohanchein (+<?= money($b['emergency_fee']) ?> shamil)</p><?php endif; ?>
-    <?php if ((int)$b['preferred_technician_id'] === (int)$me['id']): ?><p class="mb-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-700">❤️ Is customer ne aap ko favourite se bulaya hai</p><?php endif; ?>
+    <?php if ((int)$b['is_emergency'] === 1): ?><p class="mb-2 rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold text-white">🚨 EMERGENCY: <?= (int)setting('nf_emergency_minutes', 30) ?> minutes to arrive (+<?= money($b['emergency_fee']) ?> included)</p><?php endif; ?>
+    <?php if ((int)$b['preferred_technician_id'] === (int)$me['id']): ?><p class="mb-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-700">❤️ This customer called you as a favourite</p><?php endif; ?>
     <p class="font-semibold text-slate-700"><?= nl2br(e($b['problem_details'])) ?></p>
-    <?php if ($b['voice_path']): ?><p class="mt-2 text-xs font-bold text-slate-500">🎤 Customer ka voice note</p><audio controls preload="none" src="<?= e(upload_url($b['voice_path'])) ?>" class="mt-1 h-10 w-full"></audio><?php endif; ?>
+    <?php if ($b['voice_path']): ?><p class="mt-2 text-xs font-bold text-slate-500">🎤 Customer voice note</p><audio controls preload="none" src="<?= e(upload_url($b['voice_path'])) ?>" class="mt-1 h-10 w-full"></audio><?php endif; ?>
     <p class="mt-2 text-slate-500"><i class="fa-solid fa-location-dot text-rose-500"></i> <?= e($b['customer_address']) ?></p>
     <?php if ($b['customer_image_path']): ?><img src="<?= e(upload_url($b['customer_image_path'])) ?>" alt="Problem photo" class="mt-3 max-h-40 rounded-xl"><?php endif; ?>
   </div>
@@ -45,10 +45,10 @@ $dest = $b['customer_lat'] . ',' . $b['customer_lng'];
   </div>
   <div id="payInfo" class="mt-4 rounded-2xl bg-emerald-50 p-4 text-sm font-bold text-emerald-800"></div>
   <?php if ($b['status'] === 'booked'): ?>
-    <div class="mt-4 rounded-2xl bg-sky-50 p-4 text-sm font-bold text-sky-800"><i class="fa-regular fa-calendar"></i> Scheduled: <?= e(schedule_label($b['scheduled_at'])) ?>. Waqt se <?= (int)setting('schedule_start_before_min', 45) ?> minute pehle ye order live ho jayega.</div>
+    <div class="mt-4 rounded-2xl bg-sky-50 p-4 text-sm font-bold text-sky-800"><i class="fa-regular fa-calendar"></i> Scheduled: <?= e(schedule_label($b['scheduled_at'])) ?>. This order goes live <?= (int)setting('schedule_start_before_min', 45) ?> minutes before the time.</div>
   <?php endif; ?>
   <div id="photoBox" class="mt-4 hidden rounded-2xl border border-slate-100 p-4">
-    <div class="flex items-center justify-between"><p class="font-extrabold text-ink">Kaam ki photos <?= photos_required() ? '<span class="text-xs font-bold text-rose-600">(lazmi)</span>' : '' ?></p></div>
+    <div class="flex items-center justify-between"><p class="font-extrabold text-ink">Job photos <?= photos_required() ? '<span class="text-xs font-bold text-rose-600">(required)</span>' : '' ?></p></div>
     <div class="mt-3 grid grid-cols-2 gap-3">
       <label class="cursor-pointer rounded-2xl border-[1.5px] border-dashed border-slate-300 p-3 text-center text-xs font-bold text-slate-500"><i class="fa-solid fa-camera text-lg text-ink"></i><br>Before photo<input type="file" accept="image/*" capture="environment" class="hidden" data-kind="before"></label>
       <label id="afterLbl" class="cursor-pointer rounded-2xl border-[1.5px] border-dashed border-slate-300 p-3 text-center text-xs font-bold text-slate-500"><i class="fa-solid fa-camera text-lg text-ink"></i><br>After photo<input type="file" accept="image/*" capture="environment" class="hidden" data-kind="after"></label>
@@ -68,11 +68,11 @@ $dest = $b['customer_lat'] . ',' . $b['customer_lng'];
     if (s.wallet_used > 0) parts.push('Wallet ' + BJ.money(s.wallet_used));
     if (s.online_paid > 0) parts.push('Online ' + BJ.money(s.online_paid));
     if (s.company || s.paylater) {
-      el.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cash na lein: ' + (s.company ? BJ.esc(s.company) + ' (company account)' : 'customer qiston mein ada karega') + '. Kaam mukammal hote hi poori raqam aap ke wallet mein.';
+      el.innerHTML = '<i class="fa-solid fa-circle-check"></i> Do not take cash: ' + (s.company ? BJ.esc(s.company) + ' (company account)' : 'the customer will pay in installments') + '. The full amount goes to your wallet as soon as the job is completed.';
       return;
     }
-    el.innerHTML = '<i class="fa-solid fa-money-bill-wave"></i> Customer se cash lein: <span class="text-lg">' + BJ.money(s.cash_due) + '</span>'
-      + (parts.length ? '<br><span class="text-xs font-semibold">BulaoJi aap ke wallet mein dega: ' + parts.join(' + ') + '</span>' : '');
+    el.innerHTML = '<i class="fa-solid fa-money-bill-wave"></i> Collect cash from customer: <span class="text-lg">' + BJ.money(s.cash_due) + '</span>'
+      + (parts.length ? '<br><span class="text-xs font-semibold">BulaoJi will add to your wallet: ' + parts.join(' + ') + '</span>' : '');
   }
   function paintPhotos(ph) {
     if (!ph) return;
@@ -82,11 +82,11 @@ $dest = $b['customer_lat'] . ',' . $b['customer_lng'];
   document.querySelectorAll('#photoBox input[type=file]').forEach(function (inp) {
     inp.onchange = function () {
       if (!inp.files[0]) return;
-      BJ.toast('Photo upload ho rahi hai…', 'info');
+      BJ.toast('Uploading photo…', 'info');
       BJ.upload('api/technician.php', inp.files[0], { action: 'photo', booking_id: BID, kind: inp.dataset.kind }).then(function (r) {
         inp.value = '';
-        if (!r.ok) { BJ.toast(r.error || 'Upload nahi hui', 'error'); return; }
-        BJ.toast('Photo lag gayi ✓', 'ok'); paintPhotos(r.photos);
+        if (!r.ok) { BJ.toast(r.error || 'Upload failed', 'error'); return; }
+        BJ.toast('Photo added ✓', 'ok'); paintPhotos(r.photos);
       });
     };
   });
@@ -102,24 +102,24 @@ $dest = $b['customer_lat'] . ',' . $b['customer_lng'];
   BJ.startTracking(null, draw);
   function render() {
     var a = document.getElementById('actions'), h = '';
-    var steps = { accepted: ['arrived', 'Main pohanch gaya', 'fa-location-dot', 'btn-primary'], arrived: ['in_progress', 'Kaam shuru karein', 'fa-play', 'btn-dark'], in_progress: ['completed', 'Kaam mukammal · ' + BJ.money(cashDue) + ' cash wasool', 'fa-check', 'btn-green'] };
+    var steps = { accepted: ['arrived', 'I have arrived', 'fa-location-dot', 'btn-primary'], arrived: ['in_progress', 'Start job', 'fa-play', 'btn-dark'], in_progress: ['completed', 'Job complete · ' + BJ.money(cashDue) + ' cash collected', 'fa-check', 'btn-green'] };
     document.getElementById('photoBox').classList.toggle('hidden', ['arrived', 'in_progress'].indexOf(status) === -1);
     document.getElementById('afterLbl').classList.toggle('hidden', status !== 'in_progress');
     var s = steps[status];
     if (s) h += '<button class="btn ' + s[3] + ' w-full text-lg" onclick="jobStep(\'' + s[0] + '\')"><i class="fa-solid ' + s[2] + '"></i> ' + s[1] + '</button>';
-    if (status !== 'in_progress') h += '<button class="mt-4 w-full py-2 text-sm font-bold text-rose-600" onclick="jobCancel()">Order chhorna hai?</button>';
+    if (status !== 'in_progress') h += '<button class="mt-4 w-full py-2 text-sm font-bold text-rose-600" onclick="jobCancel()">Leave the order?</button>';
     a.innerHTML = h;
   }
   window.jobStep = function (st) {
-    if (st === 'completed' && !confirm('Kya kaam mukammal ho gaya aur ' + BJ.money(cashDue) + ' cash mil gaye?')) return;
+    if (st === 'completed' && !confirm('Is the job completed and did you receive ' + BJ.money(cashDue) + ' in cash?')) return;
     BJ.api('api/technician.php', { action: 'status', booking_id: BID, status: st }).then(function (r) {
       if (!r.ok) { BJ.toast(r.error, 'error'); return; }
-      if (st === 'completed') { BJ.toast('Shabash! Order mukammal.', 'ok'); setTimeout(function () { location.href = BJ.url('technician/index.php'); }, 1200); return; }
+      if (st === 'completed') { BJ.toast('Well done! Order completed.', 'ok'); setTimeout(function () { location.href = BJ.url('technician/index.php'); }, 1200); return; }
       status = st; render();
     });
   };
   window.jobCancel = function () {
-    var reason = prompt('Order kyun chhor rahe hain?');
+    var reason = prompt('Why are you leaving the order?');
     if (reason === null) return;
     BJ.api('api/technician.php', { action: 'status', booking_id: BID, status: 'cancelled', reason: reason }).then(function (r) {
       if (!r.ok) { BJ.toast(r.error, 'error'); return; }

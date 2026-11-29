@@ -17,8 +17,8 @@ admin_header('Orders', 'bookings');
 admin_card_start("Orders ($total)");
 ?>
 <form class="mb-4 flex flex-wrap gap-2">
-  <input class="field !w-56 !py-2" name="q" value="<?= e(input('q')) ?>" placeholder="Naam, phone ya #id">
-  <select class="field !w-44 !py-2" name="status"><option value="">Sab status</option><?php foreach (['searching', 'accepted', 'arrived', 'in_progress', 'completed', 'cancelled', 'expired', 'pending'] as $st): ?><option value="<?= $st ?>" <?= $status === $st ? 'selected' : '' ?>><?= e(booking_status_label($st)[0]) ?></option><?php endforeach; ?></select>
+  <input class="field !w-56 !py-2" name="q" value="<?= e(input('q')) ?>" placeholder="Name, phone or #id">
+  <select class="field !w-44 !py-2" name="status"><option value="">All statuses</option><?php foreach (['searching', 'accepted', 'arrived', 'in_progress', 'completed', 'cancelled', 'expired', 'pending'] as $st): ?><option value="<?= $st ?>" <?= $status === $st ? 'selected' : '' ?>><?= e(booking_status_label($st)[0]) ?></option><?php endforeach; ?></select>
   <input class="field !w-40 !py-2" type="date" name="from" value="<?= e(input('from')) ?>"><input class="field !w-40 !py-2" type="date" name="to" value="<?= e(input('to')) ?>">
   <button class="btn btn-dark !py-2">Filter</button>
 </form>

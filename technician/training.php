@@ -35,9 +35,9 @@ if (is_post()) {
            ON DUPLICATE KEY UPDATE score = VALUES(score), passed = GREATEST(passed, VALUES(passed)), attempts = attempts + 1, passed_at = COALESCE(passed_at, VALUES(passed_at))',
             [$me['id'], json_encode(array_values($watched)), $score, $passed, $passed ? date('Y-m-d H:i:s') : null]);
         if ($passed) {
-            notify_admins('Training pass: ' . ($me['name'] ?? ''), 'Score ' . $score . '%. Ab verify kar sakte hain.', 'admin/technician.php?id=' . $me['id']);
+            notify_admins('Training pass: ' . ($me['name'] ?? ''), 'Score ' . $score . '%. You can verify now.', 'admin/technician.php?id=' . $me['id']);
         }
-        flash($passed ? 'ok' : 'error', $passed ? 'Mubarak! Aap ne ' . $ok . '/' . count($ids) . ' (' . $score . '%) se test pass kar liya ✅' : 'Score ' . $score . '% (' . $ok . '/' . count($ids) . '). Pass ke liye ' . $pass . '% chahiye. Videos dobara dekh kar phir koshish karein.');
+        flash($passed ? 'ok' : 'error', $passed ? 'Congratulations! You passed the test with ' . $ok . '/' . count($ids) . ' (' . $score . '%) ✅' : 'Score ' . $score . '% (' . $ok . '/' . count($ids) . '). To pass you need ' . $pass . '% is needed. Watch the videos again and try again.');
         redirect('technician/training.php');
     }
     redirect('technician/training.php');
@@ -58,9 +58,9 @@ function nf_youtube_id(string $url): ?string
 app_header('Training', ['back' => 'technician/index.php']);
 ?>
 <?php if ((int)$tr['passed']): ?>
-  <div class="rounded-3xl bg-emerald-600 p-6 text-center text-white shadow-lg"><p class="text-5xl">🎓</p><p class="mt-2 text-xl font-extrabold">Training mukammal!</p><p class="text-sm text-emerald-100">Score <?= (int)$tr['score'] ?>% · <?= e(date('d M Y', strtotime($tr['passed_at']))) ?></p></div>
+  <div class="rounded-3xl bg-emerald-600 p-6 text-center text-white shadow-lg"><p class="text-5xl">🎓</p><p class="mt-2 text-xl font-extrabold">Training completed!</p><p class="text-sm text-emerald-100">Score <?= (int)$tr['score'] ?>% · <?= e(date('d M Y', strtotime($tr['passed_at']))) ?></p></div>
 <?php else: ?>
-  <div class="rounded-3xl bg-ink p-5 text-white"><p class="text-xs font-bold uppercase tracking-widest text-brand-300">BulaoJi Partner training</p><p class="mt-1 text-lg font-extrabold">1. Videos dekhein · 2. Test (<?= $pass ?>% pass)</p><div class="mt-3 h-2 overflow-hidden rounded-full bg-white/15"><div class="h-full rounded-full bg-brand-400" style="width: <?= round(count(array_intersect($watched, array_column($videos, 'id'))) / max(1, count($videos)) * 100) ?>%"></div></div><p class="mt-1 text-xs text-slate-300"><?= count(array_intersect($watched, array_map('intval', array_column($videos, 'id')))) ?> / <?= count($videos) ?> videos</p></div>
+  <div class="rounded-3xl bg-ink p-5 text-white"><p class="text-xs font-bold uppercase tracking-widest text-brand-300">BulaoJi Partner training</p><p class="mt-1 text-lg font-extrabold">1. Watch the videos · 2. Test (<?= $pass ?>% pass)</p><div class="mt-3 h-2 overflow-hidden rounded-full bg-white/15"><div class="h-full rounded-full bg-brand-400" style="width: <?= round(count(array_intersect($watched, array_column($videos, 'id'))) / max(1, count($videos)) * 100) ?>%"></div></div><p class="mt-1 text-xs text-slate-300"><?= count(array_intersect($watched, array_map('intval', array_column($videos, 'id')))) ?> / <?= count($videos) ?> videos</p></div>
 <?php endif; ?>
 
 <?php if ($test): ?>
@@ -70,7 +70,7 @@ app_header('Training', ['back' => 'technician/index.php']);
       <div class="mt-3 space-y-2"><?php foreach ($o as $k => $opt): ?><label class="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-slate-200 p-3 text-sm font-semibold has-[:checked]:border-ink has-[:checked]:bg-brand-50"><input type="radio" name="q<?= (int)$qq['id'] ?>" value="<?= (int)$k ?>" required class="h-4 w-4 accent-ink"> <?= e($opt) ?></label><?php endforeach; ?></div>
     </div>
   <?php endforeach; ?>
-  <button class="btn btn-primary w-full">Test jama karein</button>
+  <button class="btn btn-primary w-full">Submit test</button>
 </form>
 <?php else: ?>
 <div class="mt-4 space-y-3">
@@ -82,15 +82,15 @@ app_header('Training', ['back' => 'technician/index.php']);
       <div class="flex-1"><p class="font-extrabold text-ink"><?= e($v['title']) ?></p><p class="text-xs text-slate-500"><?= (int)$v['minutes'] ?> minute</p></div>
     </div>
     <div class="grid grid-cols-2 gap-2 px-4 pb-4">
-      <a href="<?= e($v['url']) ?>" target="_blank" rel="noopener" class="btn btn-light !py-2 text-sm"><i class="fa-brands fa-youtube text-rose-600"></i> Video kholein</a>
-      <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="watched"><input type="hidden" name="video" value="<?= (int)$v['id'] ?>"><button class="btn <?= $done ? 'btn-green' : 'btn-dark' ?> w-full !py-2 text-sm" <?= $done ? 'disabled' : '' ?>><?= $done ? 'Dekh li ✓' : 'Dekh li' ?></button></form>
+      <a href="<?= e($v['url']) ?>" target="_blank" rel="noopener" class="btn btn-light !py-2 text-sm"><i class="fa-brands fa-youtube text-rose-600"></i> Open video</a>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="watched"><input type="hidden" name="video" value="<?= (int)$v['id'] ?>"><button class="btn <?= $done ? 'btn-green' : 'btn-dark' ?> w-full !py-2 text-sm" <?= $done ? 'disabled' : '' ?>><?= $done ? 'Watched ✓' : 'Watched' ?></button></form>
     </div>
   </div>
 <?php endforeach; ?>
 </div>
 <?php if (!(int)$tr['passed']): ?>
-  <a href="?test=1" class="btn btn-primary mt-5 w-full <?= $allWatched ? '' : 'pointer-events-none opacity-50' ?>"><i class="fa-solid fa-clipboard-question"></i> <?= $allWatched ? 'Test shuru karein' : 'Pehle sab videos dekhein' ?></a>
-  <?php if ($tr['attempts']): ?><p class="mt-2 text-center text-xs text-slate-500">Pichla score: <?= (int)$tr['score'] ?>% · <?= (int)$tr['attempts'] ?> koshish</p><?php endif; ?>
+  <a href="?test=1" class="btn btn-primary mt-5 w-full <?= $allWatched ? '' : 'pointer-events-none opacity-50' ?>"><i class="fa-solid fa-clipboard-question"></i> <?= $allWatched ? 'Start test' : 'Watch all the videos first' ?></a>
+  <?php if ($tr['attempts']): ?><p class="mt-2 text-center text-xs text-slate-500">Last score: <?= (int)$tr['score'] ?>% · <?= (int)$tr['attempts'] ?> attempts</p><?php endif; ?>
 <?php endif; ?>
 <?php endif; ?>
 <?php app_footer('home');

@@ -53,7 +53,7 @@ function render_home_section(array $s, bool $preview = false): void
       <a href="<?= e(url('customer/request.php?cat=' . $c['id'])) ?>" class="group rounded-3xl border border-slate-100 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-xl">
         <span class="grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-2xl text-ink ring-1 ring-brand-200 group-hover:bg-brand-400"><i class="<?= e($c['icon'] ?: 'fa-solid fa-toolbox') ?>"></i></span>
         <p class="mt-4 font-extrabold text-ink"><?= e($c['name']) ?></p>
-        <p class="text-sm text-slate-500">Shuru <?= money($c['min_fare']) ?> se</p>
+        <p class="text-sm text-slate-500">From <?= money($c['min_fare']) ?></p>
       </a>
     <?php endforeach; ?>
   </div>

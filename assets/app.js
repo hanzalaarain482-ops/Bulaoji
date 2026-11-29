@@ -17,7 +17,7 @@
     }
     return fetch(BJ.url(path), opts).then(function (r) {
       return r.json().catch(function () { return { ok: false, error: 'Server error (' + r.status + ')' }; });
-    }).catch(function () { return { ok: false, error: 'Internet connection check karein.' }; });
+    }).catch(function () { return { ok: false, error: 'Check your internet connection.' }; });
   };
 
   // ------------------------------------------------------------ Toasts
@@ -66,8 +66,8 @@
     } catch (e) { /* some mobile browsers only allow notifications via service worker */ }
   };
   BJ.askNotifications = function () {
-    if (!('Notification' in window)) { BJ.toast('Ye browser notifications support nahi karta.', 'error'); return Promise.resolve('unsupported'); }
-    return Notification.requestPermission().then(function (p) { if (p === 'granted') { BJ.toast('Notifications on ho gayi!', 'ok'); BJ.initPush(); } return p; });
+    if (!('Notification' in window)) { BJ.toast('This browser does not support notifications.', 'error'); return Promise.resolve('unsupported'); }
+    return Notification.requestPermission().then(function (p) { if (p === 'granted') { BJ.toast('Notifications turned on!', 'ok'); BJ.initPush(); } return p; });
   };
 
   // ------------------------------------------------------------ Poller: notifications + incoming calls
@@ -102,7 +102,7 @@
       document.getElementById('bj-call-name').textContent = call.name;
       box.classList.remove('hidden'); box.classList.add('flex');
       BJ.startRing();
-      BJ.systemNotify('Incoming call', call.name + ' aap ko call kar raha hai', BJ.url('call.php?id=' + call.id), 'call');
+      BJ.systemNotify('Incoming call', call.name + ' is calling you', BJ.url('call.php?id=' + call.id), 'call');
     } else if (!call && ringingCall) {
       ringingCall = null; box.classList.add('hidden'); box.classList.remove('flex'); BJ.stopRing();
     }
@@ -134,7 +134,7 @@
       if (onPos) onPos(lastPos);
       if (Date.now() - lastSent > 7000) { send(); }
     }, function (err) {
-      if (err.code === 1) BJ.toast('Location ki ijazat dein (browser settings), warna live tracking nahi chalegi.', 'error');
+      if (err.code === 1) BJ.toast('Allow location access (browser settings), otherwise live tracking will not work.', 'error');
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
     function send() {
       lastSent = Date.now();
@@ -197,11 +197,11 @@
     if (!box) { return; }
     box.classList.remove('hidden'); box.classList.add('flex');
     var st = document.getElementById('bj-sos-status');
-    st.textContent = 'Admin ko bata rahe hain…';
+    st.textContent = 'Alerting admin…';
     var send = function (p) {
       BJ.api('api/sos.php', { booking_id: bookingId || '', lat: p ? p.lat : '', lng: p ? p.lng : '' }).then(function (r) {
         if (!r.ok) { st.textContent = r.error || 'Error'; return; }
-        st.textContent = 'BulaoJi team ko aap ki location bhej di gayi. Neeche se family ko bhi bhejein.';
+        st.textContent = 'Your location has been sent to the BulaoJi team. Send it to your family too from below.';
         document.getElementById('bj-sos-call').href = 'tel:' + r.helpline;
         document.getElementById('bj-sos-call-label').textContent = r.helpline;
         document.getElementById('bj-sos-wa').href = r.whatsapp;

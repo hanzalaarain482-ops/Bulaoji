@@ -7,15 +7,15 @@ if (is_post()) {
 }
 $items = q('SELECT * FROM notifications WHERE user_type = ? AND user_id = ? ORDER BY id DESC LIMIT 60', [$me['type'], $me['id']])->fetchAll();
 $icons = ['chat' => 'fa-message', 'booking' => 'fa-route', 'offer' => 'fa-tags', 'request' => 'fa-bolt', 'fee' => 'fa-wallet', 'review' => 'fa-star', 'missed_call' => 'fa-phone-slash', 'account' => 'fa-user-check'];
-app_header('Notifications', ['back' => home_for($me['type']), 'title_right' => '<form method="post">' . csrf_field() . '<button class="text-xs font-bold text-slate-500">Sab parh liye</button></form>']);
+app_header('Notifications', ['back' => home_for($me['type']), 'title_right' => '<form method="post">' . csrf_field() . '<button class="text-xs font-bold text-slate-500">Mark all read</button></form>']);
 ?>
 <div class="card mb-4 flex items-center gap-3 p-4" id="pushBox">
   <span class="grid h-11 w-11 place-items-center rounded-2xl bg-brand-100 text-ink"><i class="fa-solid fa-bell"></i></span>
-  <p class="flex-1 text-sm font-semibold text-slate-600">Messages, calls aur orders ki notifications phone par paayein</p>
-  <button class="btn btn-dark !px-4 !py-2 text-sm" onclick="BJ.askNotifications().then(function(p){if(p==='granted')document.getElementById('pushBox').remove()})">On karein</button>
+  <p class="flex-1 text-sm font-semibold text-slate-600">Get notifications for messages, calls and orders on your phone</p>
+  <button class="btn btn-dark !px-4 !py-2 text-sm" onclick="BJ.askNotifications().then(function(p){if(p==='granted')document.getElementById('pushBox').remove()})">Turn on</button>
 </div>
 <script>if ('Notification' in window && Notification.permission === 'granted') document.getElementById('pushBox').remove();</script>
-<?php if (!$items): ?><p class="py-16 text-center text-slate-400">Koi notification nahi</p><?php endif; ?>
+<?php if (!$items): ?><p class="py-16 text-center text-slate-400">No notifications</p><?php endif; ?>
 <div class="space-y-2">
 <?php foreach ($items as $n): ?>
   <a href="<?= e($n['link'] ? url($n['link']) : '#') ?>" class="flex gap-3 rounded-2xl p-4 <?= $n['is_read'] ? 'bg-white' : 'bg-brand-50 ring-1 ring-brand-200' ?>">

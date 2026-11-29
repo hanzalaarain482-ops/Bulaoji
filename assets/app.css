@@ -70,7 +70,25 @@ input, select, textarea { font-size: 16px; } /* stops iOS zoom */
 .bj-preview a { pointer-events: none; }
 
 /* Urdu interface */
-html.lang-ur body { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Plus Jakarta Sans', system-ui, sans-serif; line-height: 2; }
-html.lang-ur h1, html.lang-ur h2, html.lang-ur h3, html.lang-ur .btn { line-height: 1.9; }
-html.lang-ur .leaflet-container, html.lang-ur .bj-notr, html.lang-ur input[type=tel], html.lang-ur input[type=number], html.lang-ur .font-mono { direction: ltr; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
-html.lang-ur .fa-arrow-left, html.lang-ur .fa-chevron-right, html.lang-ur .fa-chevron-left, html.lang-ur .fa-arrow-right { transform: scaleX(-1); }
+html.font-nastaliq body { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Plus Jakarta Sans', system-ui, sans-serif; line-height: 2; }
+html.font-nastaliq h1, html.font-nastaliq h2, html.font-nastaliq h3, html.font-nastaliq .btn { line-height: 1.9; }
+html.font-naskh body { font-family: 'Noto Naskh Arabic', 'Plus Jakarta Sans', system-ui, sans-serif; line-height: 1.8; }
+html[dir=rtl] .leaflet-container, html[dir=rtl] .bj-notr, html[dir=rtl] input[type=tel], html[dir=rtl] input[type=number], html[dir=rtl] .font-mono { direction: ltr; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+html[dir=rtl] .bj-lang a { font-family: inherit; }
+html[dir=rtl] .fa-arrow-left, html[dir=rtl] .fa-chevron-right, html[dir=rtl] .fa-chevron-left, html[dir=rtl] .fa-arrow-right { transform: scaleX(-1); }
+.bj-lang > summary::-webkit-details-marker { display: none; }
+
+/* ---- Mobile-first responsive safety net ---- */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video, iframe, canvas, svg { max-width: 100%; }
+main, section, .card, form, fieldset { min-width: 0; }
+p, li, td, label, h1, h2, h3, h4, dd, dt, a { overflow-wrap: anywhere; }
+input, select, textarea, button { max-width: 100%; }
+@media (max-width: 767px) {
+  table.tbl, .card > table, section > table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tbl td, .tbl th { padding: .55rem .6rem; }
+  .tbl td { min-width: 6rem; }
+  .btn { white-space: normal; }
+  .flex > *, .grid > * { min-width: 0; }
+  pre, code { white-space: pre-wrap; word-break: break-all; }
+}

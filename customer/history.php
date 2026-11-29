@@ -9,10 +9,10 @@ app_header('Order history', ['back' => 'customer/index.php']);
 ?>
 <div class="mb-4 grid grid-cols-2 gap-3">
   <div class="card p-4"><p class="label !mb-1">Orders</p><p class="text-2xl font-extrabold text-ink"><?= count($rows) ?></p></div>
-  <div class="card p-4"><p class="label !mb-1">Kharch</p><p class="text-2xl font-extrabold text-ink"><?= money($spent) ?></p></div>
+  <div class="card p-4"><p class="label !mb-1">Spent</p><p class="text-2xl font-extrabold text-ink"><?= money($spent) ?></p></div>
 </div>
 <?php if (!$rows): ?>
-  <div class="py-16 text-center text-slate-400"><i class="fa-solid fa-receipt text-5xl"></i><p class="mt-4 font-semibold">Abhi koi order nahi</p><a href="<?= e(url('customer/request.php')) ?>" class="btn btn-primary mt-6">Pehli service mangwayein</a></div>
+  <div class="py-16 text-center text-slate-400"><i class="fa-solid fa-receipt text-5xl"></i><p class="mt-4 font-semibold">No orders yet</p><a href="<?= e(url('customer/request.php')) ?>" class="btn btn-primary mt-6">Book your first service</a></div>
 <?php endif; ?>
 <div class="space-y-3">
 <?php foreach ($rows as $r): $live = in_array($r['status'], ['searching', 'booked', 'accepted', 'arrived', 'in_progress'], true); ?>

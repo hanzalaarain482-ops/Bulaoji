@@ -35,9 +35,9 @@ function wallet_kind_label(string $kind): string
 {
     return [
         'topup' => 'Wallet top-up', 'booking_pay' => 'Order payment', 'refund' => 'Refund', 'referral' => 'Referral bonus', 'signup_bonus' => 'Welcome bonus',
-        'earning' => 'Online kamai', 'fee_auto' => 'Platform fee (auto)', 'payout' => 'Withdraw', 'payout_reversed' => 'Withdraw wapas', 'subscription' => 'Plan kharida',
-        'admin' => 'Admin adjustment', 'fee_pay' => 'Platform fee ada', 'amc' => 'Package kharida', 'loyalty' => 'Loyalty points',
-    ][$kind] ?? (strpos($kind, 'paylater_') === 0 ? 'Qist ' . substr($kind, 9) . ' ada' : ucfirst(str_replace('_', ' ', $kind)));
+        'earning' => 'Online earnings', 'fee_auto' => 'Platform fee (auto)', 'payout' => 'Withdraw', 'payout_reversed' => 'Withdrawal reversed', 'subscription' => 'Plan bought',
+        'admin' => 'Admin adjustment', 'fee_pay' => 'Platform fee paid', 'amc' => 'Package bought', 'loyalty' => 'Loyalty points',
+    ][$kind] ?? (strpos($kind, 'paylater_') === 0 ? 'Installment ' . substr($kind, 9) . ' paid' : ucfirst(str_replace('_', ' ', $kind)));
 }
 
 // ------------------------------------------------------------------ gateways
@@ -75,11 +75,11 @@ function gateways_available(): array
 function payment_create(string $purpose, string $ownerType, int $ownerId, float $amount, string $gateway, ?int $bookingId = null, ?int $planId = null): array
 {
     if (!gateway_ready($gateway)) {
-        throw new RuntimeException('Ye payment tareeqa abhi available nahi.');
+        throw new RuntimeException('This payment method is not available right now.');
     }
     $amount = round($amount, 2);
     if ($amount < 1 || $amount > 500000) {
-        throw new RuntimeException('Raqam sahi nahi.');
+        throw new RuntimeException('Amount is not valid.');
     }
     $ref = 'BJ' . date('ymdHis') . strtoupper(bin2hex(random_bytes(3)));
     q('INSERT INTO online_payments (ref, purpose, owner_type, owner_id, booking_id, plan_id, amount, gateway) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
@@ -110,7 +110,7 @@ function payment_checkout(array $op): array
             $token = $j['data']['token'] ?? '';
             if ($token === '') {
                 error_log('BulaoJi Safepay init failed: HTTP ' . $code . ' ' . mb_substr($res, 0, 300));
-                throw new RuntimeException('Safepay se rabta nahi ho saka. Thori der baad try karein.');
+                throw new RuntimeException('Could not reach Safepay. Try again later.');
             }
             q('UPDATE online_payments SET gateway_ref = ? WHERE id = ?', [$token, $op['id']]);
             $ret = payment_return_url($op);
@@ -210,18 +210,18 @@ function payment_mark_paid(array $op, ?string $gatewayRef = null, string $raw = 
     switch ($op['purpose']) {
         case 'topup':
             wallet_add($op['owner_type'], (int)$op['owner_id'], $amount, 'topup', null, BJ_GATEWAYS[$op['gateway']] ?? $op['gateway'], (int)$op['id']);
-            notify($op['owner_type'], (int)$op['owner_id'], 'Wallet mein ' . money($amount) . ' aa gaye', 'Top-up kamyab. Ref ' . $op['ref'], $op['owner_type'] . '/wallet.php', 'payment');
+            notify($op['owner_type'], (int)$op['owner_id'], money($amount) . ' added to wallet', 'Top-up successful. Ref ' . $op['ref'], $op['owner_type'] . '/wallet.php', 'payment');
             break;
         case 'booking':
             $b = q_one('SELECT * FROM bookings WHERE id = ?', [$op['booking_id']]);
             if ($b && !in_array($b['status'], ['cancelled', 'expired', 'completed'], true)) {
                 q("UPDATE bookings SET online_paid = online_paid + ?, payment_method = 'online' WHERE id = ?", [$amount, $b['id']]);
                 if ($b['technician_id']) {
-                    notify('technician', (int)$b['technician_id'], 'Customer ne online pay kar diya', money($amount) . ' online mil gaye (order #' . $b['id'] . '). Cash mein itna kam lein.', 'technician/job.php?id=' . $b['id'], 'payment');
+                    notify('technician', (int)$b['technician_id'], 'Customer paid online', money($amount) . ' received online (order #' . $b['id'] . '). Collect that much less in cash.', 'technician/job.php?id=' . $b['id'], 'payment');
                 }
             } else {
                 // order no longer open: keep the money safe in the customer's wallet
-                wallet_add('customer', (int)$op['owner_id'], $amount, 'refund', null, 'Order #' . $op['booking_id'] . ' band tha, payment wallet mein', (int)$op['id']);
+                wallet_add('customer', (int)$op['owner_id'], $amount, 'refund', null, 'Order #' . $op['booking_id'] . ' was closed, payment to wallet', (int)$op['id']);
             }
             break;
         case 'tech_fee':
@@ -248,7 +248,7 @@ function tech_fee_paid_online(int $techId, float $amount, ?array $op = null, str
     $pid = (int)db()->lastInsertId();
     q("INSERT INTO fee_ledger (technician_id, payment_id, type, amount, ledger_date, note) VALUES (?, ?, 'payment', ?, CURDATE(), ?)", [$techId, $pid, $amount, $method . ' ' . ($op['ref'] ?? '')]);
     finance_enforce_one($techId, fee_hour_reached());
-    notify('technician', $techId, 'Fee ada ho gayi', money($amount) . ' platform fee jama. Shukriya!', 'technician/wallet.php', 'fee');
+    notify('technician', $techId, 'Fee paid', money($amount) . ' platform fee received. Thank you!', 'technician/wallet.php', 'fee');
 }
 
 // ------------------------------------------------------------------ booking money
@@ -263,10 +263,10 @@ function booking_cash_due(array $b): float
 function booking_pay_from_wallet(array $b, int $customerId): float
 {
     if (setting('pay_wallet_enabled', '1') !== '1') {
-        throw new RuntimeException('Wallet payment abhi band hai.');
+        throw new RuntimeException('Wallet payment is off right now.');
     }
     if (!in_array($b['status'], ['accepted', 'arrived', 'in_progress', 'booked'], true)) {
-        throw new RuntimeException('Technician milne ke baad payment karein.');
+        throw new RuntimeException('Pay after the technician is found.');
     }
     $pdo = db();
     $pdo->beginTransaction();
@@ -277,7 +277,7 @@ function booking_pay_from_wallet(array $b, int $customerId): float
         $bal = wallet_balance('customer', $customerId);
         $use = round(min($due, $bal), 2);
         if ($use <= 0) {
-            throw new RuntimeException($due <= 0 ? 'Is order ki payment pehle hi ho chuki hai.' : 'Wallet mein balance nahi.');
+            throw new RuntimeException($due <= 0 ? 'This order has already been paid.' : 'No balance in wallet.');
         }
         q('INSERT INTO wallet_tx (owner_type, owner_id, amount, kind, booking_id, note) VALUES (?, ?, ?, ?, ?, ?)', ['customer', $customerId, -$use, 'booking_pay', $b['id'], 'Order #' . $b['id']]);
         q('UPDATE bookings SET wallet_used = wallet_used + ? WHERE id = ?', [$use, $b['id']]);
@@ -285,12 +285,12 @@ function booking_pay_from_wallet(array $b, int $customerId): float
     } catch (Throwable $e) {
         $pdo->rollBack();
         if (strpos($e->getMessage(), 'Duplicate') !== false) {
-            throw new RuntimeException('Wallet se payment pehle hi ho chuki hai.');
+            throw new RuntimeException('Wallet payment has already been made.');
         }
         throw $e;
     }
     if ($b['technician_id']) {
-        notify('technician', (int)$b['technician_id'], 'Customer ne wallet se pay kiya', money($use) . ' (order #' . $b['id'] . '). Cash mein sirf ' . money(booking_cash_due(q_one('SELECT * FROM bookings WHERE id = ?', [$b['id']]))) . ' lein.', 'technician/job.php?id=' . $b['id'], 'payment');
+        notify('technician', (int)$b['technician_id'], 'Customer paid from wallet', money($use) . ' (order #' . $b['id'] . '). Collect only ' . money(booking_cash_due(q_one('SELECT * FROM bookings WHERE id = ?', [$b['id']]))) . ' in cash.', 'technician/job.php?id=' . $b['id'], 'payment');
     }
     return $use;
 }
@@ -305,7 +305,7 @@ function booking_refund_to_wallet(int $bookingId): float
     $amount = round((float)$b['wallet_used'] + (float)$b['online_paid'], 2);
     if ($amount > 0 && wallet_add('customer', (int)$b['customer_id'], $amount, 'refund', $bookingId, 'Order #' . $bookingId . ' cancel')) {
         q('UPDATE bookings SET wallet_used = 0, online_paid = 0 WHERE id = ?', [$bookingId]);
-        notify('customer', (int)$b['customer_id'], 'Refund: ' . money($amount), 'Order #' . $bookingId . ' ki raqam aap ke BulaoJi wallet mein wapas aa gayi.', 'customer/wallet.php', 'payment');
+        notify('customer', (int)$b['customer_id'], 'Refund: ' . money($amount), 'Order #' . $bookingId . ' amount has come back to your BulaoJi wallet.', 'customer/wallet.php', 'payment');
     }
     if ($b['promo_id']) {
         q('DELETE FROM promo_redemptions WHERE booking_id = ?', [$bookingId]);
@@ -332,7 +332,7 @@ function booking_settle(int $bookingId): void
     $bal = wallet_balance('technician', $tid);
     $auto = round(min($due, $bal), 2);
     if ($auto > 0 && wallet_add('technician', $tid, -$auto, 'fee_auto', $bookingId, 'Platform fee order #' . $bookingId)) {
-        q("INSERT INTO fee_ledger (technician_id, type, amount, ledger_date, note) VALUES (?, 'payment', ?, CURDATE(), ?)", [$tid, $auto, 'Auto: online kamai se (order #' . $bookingId . ')']);
+        q("INSERT INTO fee_ledger (technician_id, type, amount, ledger_date, note) VALUES (?, 'payment', ?, CURDATE(), ?)", [$tid, $auto, 'Auto: from online earnings (order #' . $bookingId . ')']);
         finance_enforce_one($tid, fee_hour_reached());
     }
 }
