@@ -20,14 +20,16 @@ try {
         if ($address === '') {
             $address = 'Pinned location (' . round($lat, 5) . ', ' . round($lng, 5) . ')';
         }
+        $voice = feature_on('voice') ? save_upload('voice', 'public/voice', BJ_AUDIO_TYPES, 8) : null;
         if ($problem === '') {
-            $problem = 'Customer ne detail nahi likhi';
+            $problem = $voice ? '🎤 Voice note mein masla bataya hai' : 'Customer ne detail nahi likhi';
         }
         $image = save_upload('photo', 'public/bookings', BJ_IMAGE_TYPES, 6);
         $id = booking_create($me['id'], [
             'category_id' => input_int('category_id'), 'lat' => $lat, 'lng' => $lng, 'problem' => $problem,
             'address' => $address, 'price' => input_int('price'), 'image' => $image,
             'scheduled_at' => input('when') === 'later' ? input('scheduled_at') : '', 'promo' => input('promo'),
+            'voice' => $voice, 'emergency' => input('emergency') === '1' && input('when') !== 'later', 'fav' => input_int('fav'),
         ]);
         json_out(['ok' => true, 'id' => $id, 'redirect' => url('customer/ride.php?id=' . $id)]);
     }
@@ -100,6 +102,29 @@ try {
         case 'pay_wallet':
             $used = booking_pay_from_wallet($b, $me['id']);
             json_out(['ok' => true, 'used' => $used]);
+
+        case 'paylater':
+            if (!paylater_allowed($b) || !in_array($b['status'], ['accepted', 'arrived', 'in_progress'], true)) {
+                json_fail('Is order par pay later nahi ho sakta.');
+            }
+            $n = input_int('n');
+            $n = $n === 0 ? 0 : max(2, min($n, (int)setting('nf_paylater_max_inst', 3)));
+            q('UPDATE bookings SET paylater_requested = ? WHERE id = ?', [$n, $b['id']]);
+            if ($n && $b['technician_id']) {
+                notify('technician', (int)$b['technician_id'], 'Customer ne Pay later chuna', 'Order #' . $b['id'] . ': cash na lein, poori raqam kaam ke baad aap ke wallet mein aa jayegi.', 'technician/job.php?id=' . $b['id'], 'payment');
+            }
+            json_out(['ok' => true, 'n' => $n]);
+
+        case 'favourite':
+            if (!feature_on('favourite') || !$b['technician_id']) {
+                json_fail('Not available');
+            }
+            if (q_val('SELECT 1 FROM nf_favourites WHERE customer_id = ? AND technician_id = ?', [$me['id'], $b['technician_id']])) {
+                q('DELETE FROM nf_favourites WHERE customer_id = ? AND technician_id = ?', [$me['id'], $b['technician_id']]);
+                json_out(['ok' => true, 'fav' => false]);
+            }
+            q('INSERT IGNORE INTO nf_favourites (customer_id, technician_id) VALUES (?, ?)', [$me['id'], $b['technician_id']]);
+            json_out(['ok' => true, 'fav' => true]);
 
         case 'rate':
             booking_rate($b, input_int('rating', 5), input('comment'));

@@ -1,6 +1,6 @@
 <?php
-// One-time BulaoJi v3 updater: copies ./files over the live site (keeps core/config.local.php, uploads, storage data), then deletes this folder.
-$hash = '10a7a42a4d73c74f76229fe5ad842dd58215c75f22efb9d903ef8846408e7a2b';
+// One-time BulaoJi updater (v3 + new features): copies ./files over the live site (keeps core/config.local.php, uploads, storage data), then deletes this folder.
+$hash = '16cb6f2c456e4e10e6389e354164ea89bc912af9ff2ad93ba403b95bdbfcd849';
 if (!hash_equals($hash, hash('sha256', (string)($_GET['t'] ?? '')))) { http_response_code(404); exit; }
 header('Content-Type: text/plain; charset=utf-8');
 $src = __DIR__ . '/files';

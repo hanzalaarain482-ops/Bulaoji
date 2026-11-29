@@ -56,6 +56,8 @@ app_header('Profile');
   <button class="btn btn-light w-full">Password update</button>
 </form>
 <div class="card mt-4 divide-y divide-slate-100">
+  <?php foreach (nf_app_links('customer') as [$ic, $lb, $hr]): ?><a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url($hr)) ?>"><i class="fa-solid <?= $ic ?> w-5 text-ink"></i><?= e($lb) ?><?= $hr === 'customer/loyalty.php' ? ' · <span class="bj-notr">' . number_format((int)$u['loyalty_points']) . '</span>' : '' ?></a><?php endforeach; ?>
+  <?php if ($corp = corporate_for($me['id'])): ?><div class="flex items-center gap-3 p-4 font-semibold text-emerald-700"><i class="fa-solid fa-building w-5"></i>Company account: <?= e($corp['name']) ?></div><?php endif; ?>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('customer/notifications.php')) ?>"><i class="fa-solid fa-bell w-5 text-ink"></i>Notifications</a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('customer/wallet.php')) ?>"><i class="fa-solid fa-wallet w-5 text-ink"></i>Wallet · <?= money(wallet_balance('customer', $me['id'])) ?></a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('customer/wallet.php')) ?>#invite"><i class="fa-solid fa-gift w-5 text-ink"></i>Dost ko bulao (code: <span class="bj-notr"><?= e(ensure_referral_code('customer', $me['id'])) ?></span>)</a>

@@ -36,8 +36,8 @@ function wallet_kind_label(string $kind): string
     return [
         'topup' => 'Wallet top-up', 'booking_pay' => 'Order payment', 'refund' => 'Refund', 'referral' => 'Referral bonus', 'signup_bonus' => 'Welcome bonus',
         'earning' => 'Online kamai', 'fee_auto' => 'Platform fee (auto)', 'payout' => 'Withdraw', 'payout_reversed' => 'Withdraw wapas', 'subscription' => 'Plan kharida',
-        'admin' => 'Admin adjustment', 'fee_pay' => 'Platform fee ada',
-    ][$kind] ?? ucfirst(str_replace('_', ' ', $kind));
+        'admin' => 'Admin adjustment', 'fee_pay' => 'Platform fee ada', 'amc' => 'Package kharida', 'loyalty' => 'Loyalty points',
+    ][$kind] ?? (strpos($kind, 'paylater_') === 0 ? 'Qist ' . substr($kind, 9) . ' ada' : ucfirst(str_replace('_', ' ', $kind)));
 }
 
 // ------------------------------------------------------------------ gateways
@@ -256,7 +256,7 @@ function tech_fee_paid_online(int $techId, float $amount, ?array $op = null, str
 function booking_cash_due(array $b): float
 {
     $p = (float)($b['final_price'] ?? $b['customer_price']);
-    return max(0, round($p - (float)$b['discount'] - (float)$b['wallet_used'] - (float)$b['online_paid'], 2));
+    return max(0, round($p - (float)$b['discount'] - (float)$b['wallet_used'] - (float)$b['online_paid'] - (float)($b['billed_amount'] ?? 0), 2));
 }
 
 /** Customer pays (part of) the order from the BulaoJi wallet. */
@@ -323,9 +323,9 @@ function booking_settle(int $bookingId): void
     }
     q('UPDATE bookings SET settled = 1 WHERE id = ? AND settled = 0', [$bookingId]);
     $tid = (int)$b['technician_id'];
-    $held = round((float)$b['discount'] + (float)$b['wallet_used'] + (float)$b['online_paid'], 2);
+    $held = round((float)$b['discount'] + (float)$b['wallet_used'] + (float)$b['online_paid'] + (float)$b['billed_amount'], 2);
     if ($held > 0) {
-        wallet_add('technician', $tid, $held, 'earning', $bookingId, 'Order #' . $bookingId . ' (online/wallet/promo)');
+        wallet_add('technician', $tid, $held, 'earning', $bookingId, 'Order #' . $bookingId . ' (online/wallet/promo' . ($b['billed_via'] ? '/' . $b['billed_via'] : '') . ')');
     }
     // pay the platform fee automatically from the earnings wallet
     $due = max(0, tech_fee_balance($tid));

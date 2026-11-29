@@ -16,6 +16,9 @@ if ($me['type'] === 'technician') {
     } else {
         q('UPDATE technicians SET last_seen_at = NOW() WHERE id = ?', [$me['id']]);
     }
+    if ((int)q_val('SELECT is_online FROM technicians WHERE id = ?', [$me['id']]) === 1) {
+        attendance_ping((int)$me['id'], true);
+    }
     json_out(['ok' => true]);
 }
 

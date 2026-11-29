@@ -59,6 +59,7 @@ function fare_estimate(int $categoryId, float $lat, float $lng): array
     if (!$category) {
         return ['ok' => false, 'error' => 'Service not found.'];
     }
+    $category = city_category($category, $lat, $lng);
     $techs = nearby_technicians($categoryId, $lat, $lng);
     $nearestKm = $techs ? (float)$techs[0]['distance'] : 3.0; // assume 3 km when nobody is online yet
     if (bj_testing_mode()) {
@@ -80,6 +81,8 @@ function fare_estimate(int $categoryId, float $lat, float $lng): array
         'tech_count' => count($techs),
         'base_fare' => (float)$category['base_fare'],
         'per_km' => (float)$category['per_km'],
+        'city' => $category['_city'] ?? null,
+        'emergency_fee' => feature_on('emergency') ? (int)setting('nf_emergency_fee', 300) : 0,
         'markers' => array_map(static fn($t) => ['lat' => (float)$t['current_lat'], 'lng' => (float)$t['current_lng']], array_slice($techs, 0, 15)),
     ];
 }

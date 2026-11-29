@@ -97,6 +97,7 @@ function finance_run(): array
         notify('customer', (int)$b['customer_id'], 'Request expire ho gayi', 'Koi technician nahi mila. Qeemat barha kar dobara try karein.', 'customer/request.php', 'booking');
     }
     schedule_run();
+    nf_housekeeping();
     // mark stale technicians offline and end ringing calls
     q("UPDATE technicians SET is_online = 0 WHERE is_online = 1 AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL 30 MINUTE)");
     q("UPDATE calls SET status = 'missed' WHERE status = 'ringing' AND created_at < NOW() - INTERVAL 1 MINUTE");

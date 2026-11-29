@@ -382,6 +382,8 @@ function bj_run_migrations(): void
     bj_migrate_v3($pdo, $engine);
     bj_seed();
     bj_seed_v3();
+    bj_migrate_v4($pdo, $engine);
+    bj_seed_v4();
     q("INSERT INTO settings (setting_key, setting_value) VALUES ('schema_version', ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)", [(string)BJ_SCHEMA_VERSION]);
 }
 

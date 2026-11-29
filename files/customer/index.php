@@ -50,6 +50,21 @@ app_header('Home', ['map' => true, 'bare' => true]);
     <i class="fa-solid fa-magnifying-glass text-ink"></i><span class="font-semibold">Kya masla hai? Request daalein…</span>
   </a>
 
+  <?php if (feature_on('whatsapp') && setting('contact_whatsapp')): ?>
+    <a href="<?= e(wa_booking_link()) ?>" target="_blank" rel="noopener" class="mt-3 flex items-center gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-emerald-800 ring-1 ring-emerald-200"><i class="fa-brands fa-whatsapp text-2xl text-emerald-600"></i><span class="flex-1 text-sm font-extrabold">WhatsApp par booking karein</span><i class="fa-solid fa-chevron-right text-emerald-400"></i></a>
+  <?php endif; ?>
+  <?php if ($nfLinks = nf_app_links('customer')): ?>
+    <div class="mt-5 grid grid-cols-<?= max(2, min(4, count($nfLinks))) ?> gap-2">
+      <?php foreach ($nfLinks as [$ic, $lb, $hr]): ?><a href="<?= e(url($hr)) ?>" class="flex flex-col items-center gap-1.5 rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-100"><i class="fa-solid <?= $ic ?> text-lg text-ink"></i><span class="text-[11px] font-bold leading-tight text-slate-700"><?= e($lb) ?></span></a><?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+  <?php foreach (festival_banners() as $fb): ?>
+    <div class="mt-5 overflow-hidden rounded-3xl bg-gradient-to-br <?= NF_BANNER_CLASSES[$fb['banner_color']] ?? NF_BANNER_CLASSES['emerald'] ?> p-5 text-white shadow-lg">
+      <p class="text-xs font-bold uppercase tracking-widest text-white/80"><?= e($fb['festival']) ?> 🎉</p>
+      <p class="mt-1 text-lg font-extrabold"><?= e($fb['title']) ?></p>
+      <div class="mt-3 flex items-center gap-2"><span class="bj-notr rounded-xl border-2 border-dashed border-white/70 px-3 py-1.5 font-mono text-lg font-extrabold"><?= e($fb['code']) ?></span><button type="button" class="rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-ink" onclick="navigator.clipboard&&navigator.clipboard.writeText('<?= e($fb['code']) ?>');BJ.toast('Code copy ho gaya: request par lagayein','ok')">Copy</button><?php if ($fb['ends_at']): ?><span class="ml-auto text-[11px] font-bold text-white/80"><?= e(date('d M', strtotime($fb['ends_at']))) ?> tak</span><?php endif; ?></div>
+    </div>
+  <?php endforeach; ?>
   <?php if ($promos): ?>
     <div class="no-scrollbar -mx-5 mt-6 flex snap-x gap-3 overflow-x-auto px-5">
       <?php foreach ($promos as $p): ?>

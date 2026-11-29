@@ -42,6 +42,7 @@ function closeCounter() { var m = document.getElementById('counterModal'); m.cla
   var phone = <?= json_encode(masking_on() ? '' : ($b['tech_phone'] ?? '')) ?>, masked = <?= masking_on() && masked_calls_ready() ? 'true' : 'false' ?>;
   var GWS = <?= json_encode(gateways_available(), JSON_UNESCAPED_UNICODE) ?>, WALLET = <?= json_encode(setting('pay_wallet_enabled', '1') === '1' ? wallet_balance('customer', $me['id']) : 0) ?>;
   var routeLine = null;
+  var NF = { fav: <?= feature_on('favourite') ? 'true' : 'false' ?>, isFav: <?= $b['technician_id'] && feature_on('favourite') && q_val('SELECT 1 FROM nf_favourites WHERE customer_id = ? AND technician_id = ?', [$me['id'], $b['technician_id']]) ? 'true' : 'false' ?>, warranty: <?= feature_on('warranty') ? warranty_days() : 0 ?>, maxInst: <?= max(2, (int)setting('nf_paylater_max_inst', 3)) ?>, emMin: <?= (int)setting('nf_emergency_minutes', 30) ?> };
   var LEVELS = { gold: '🥇 Gold', silver: '🥈 Silver', bronze: '🥉 Bronze' }, showLevels = <?= setting('levels_enabled', '1') === '1' ? 'true' : 'false' ?>;
   function lvl(l) { return showLevels && l ? ' · <span class="font-extrabold">' + LEVELS[l] + '</span>' : ''; }
   function payBox(s) {
@@ -50,6 +51,9 @@ function closeCounter() { var m = document.getElementById('counterModal'); m.cla
     if (s.discount > 0) rows.push(['Promo discount (BulaoJi)', '-' + BJ.money(s.discount)]);
     if (s.wallet_used > 0) rows.push(['Wallet se ada', '-' + BJ.money(s.wallet_used)]);
     if (s.online_paid > 0) rows.push(['Online ada', '-' + BJ.money(s.online_paid)]);
+    if (s.billed > 0) rows.push([s.billed_via === 'corporate' ? 'Company ka bill' : 'Qiston mein (pay later)', '-' + BJ.money(s.billed)]);
+    if (s.amc && s.discount > 0) rows[0] = ['Package discount (' + BJ.esc(s.amc) + ')', '-' + BJ.money(s.discount)];
+    if (s.emergency_fee > 0) rows.push(['Emergency charge (shamil)', '+' + BJ.money(s.emergency_fee)]);
     if (rows.length) h += '<div class="mt-2 space-y-1 text-xs font-semibold text-slate-500">' + rows.map(function (r) { return '<div class="flex justify-between"><span>' + r[0] + '</span><span class="text-emerald-600">' + r[1] + '</span></div>'; }).join('') + '</div>';
     if (s.cash_due > 0 && !s.closed) {
       if (WALLET > 0) h += '<button class="btn btn-dark mt-3 w-full !py-2.5 text-sm" onclick="rideAct(\'pay_wallet\').then(function(r){if(r.ok){WALLET-=r.used;BJ.toast(\'Wallet se \'+BJ.money(r.used)+\' ada\',\'ok\')}})"><i class="fa-solid fa-wallet"></i> Wallet se pay (' + BJ.money(Math.min(WALLET, s.cash_due)) + ')</button>';
@@ -59,6 +63,13 @@ function closeCounter() { var m = document.getElementById('counterModal'); m.cla
           + '<select name="gateway" class="field !py-2.5 text-sm">' + keys.map(function (k) { return '<option value="' + k + '">' + BJ.esc(GWS[k]) + '</option>'; }).join('') + '</select>'
           + '<button class="btn btn-primary !py-2.5 text-sm whitespace-nowrap">Online pay</button></form>';
       }
+    }
+    if (s.company && !s.closed && s.cash_due > 0) h += '<p class="mt-2 rounded-xl bg-emerald-50 p-2 text-center text-xs font-bold text-emerald-700"><i class="fa-solid fa-building"></i> ' + BJ.esc(s.company) + ' account: kaam ke baad bill company ko jayega, cash na dein.</p>';
+    else if (s.paylater_ok) {
+      h += '<div class="mt-3 rounded-2xl bg-sky-50 p-3 ring-1 ring-sky-200"><p class="text-sm font-extrabold text-sky-900"><i class="fa-solid fa-calendar-days"></i> Pay later: qiston mein ada karein</p>';
+      if (s.paylater) h += '<p class="mt-1 text-xs font-bold text-sky-800">✓ ' + s.paylater + ' qistein chuni hain (har 30 din). Technician ko cash na dein.</p><button class="mt-2 text-xs font-bold text-slate-500 underline" onclick="rideAct(\'paylater\',{n:0})">Wapas cash par</button>';
+      else { h += '<div class="mt-2 flex gap-2">'; for (var n = 2; n <= NF.maxInst; n++) h += '<button class="btn btn-light !py-2 text-xs" onclick="rideAct(\'paylater\',{n:' + n + '})">' + n + ' qistein · ' + BJ.money(Math.ceil(s.cash_due / n)) + '</button>'; h += '</div>'; }
+      h += '</div>';
     }
     if (s.cash_due <= 0) h += '<p class="mt-2 rounded-xl bg-emerald-50 p-2 text-center text-sm font-bold text-emerald-700"><i class="fa-solid fa-circle-check"></i> Payment ho chuki hai</p>';
     return h + '</div>';
@@ -95,6 +106,8 @@ function closeCounter() { var m = document.getElementById('counterModal'); m.cla
     var h = '<div class="flex items-center justify-between"><div><h2 class="text-xl font-extrabold text-ink">' + (offers.length ? offers.length + ' offer aaye hain' : 'Technician dhoond rahe hain…') + '</h2>'
       + '<p class="text-sm text-slate-500">' + (s.nearby ? s.nearby + ' technician qareeb online' : 'Request qareeb ke technicians ko bhej di') + '</p></div>'
       + '<div class="text-right"><p class="text-xs font-bold uppercase text-slate-400">Aap ki qeemat</p><p class="text-2xl font-extrabold text-ink">' + BJ.money(s.price) + '</p></div></div>';
+    if (s.emergency) h += '<p class="mt-3 rounded-2xl bg-rose-50 px-3 py-2 text-sm font-extrabold text-rose-700">🚨 Emergency request: sab qareeb ke technicians ko bhej di (' + NF.emMin + ' min). +' + BJ.money(s.emergency_fee) + ' shamil.</p>';
+    if (s.favourite) h += '<p class="mt-3 rounded-2xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">❤️ Pehle aap ke favourite technician ko bheji gayi hai</p>';
     if (s.scheduled_label) h += '<p class="mt-3 rounded-2xl bg-sky-50 px-3 py-2 text-sm font-bold text-sky-800"><i class="fa-regular fa-calendar"></i> Scheduled: ' + BJ.esc(s.scheduled_label) + '</p>';
     if (s.surge > 1) h += '<p class="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">⚡ ' + BJ.esc(s.surge_label) + '</p>';
     if (s.discount > 0) h += '<p class="mt-2 rounded-2xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"><i class="fa-solid fa-ticket"></i> Promo: ' + BJ.money(s.discount) + ' off milega</p>';
@@ -162,6 +175,8 @@ function closeCounter() { var m = document.getElementById('counterModal'); m.cla
       } else {
         h += '<p class="rounded-2xl bg-emerald-50 p-4 text-center text-sm font-bold text-emerald-700">Rating ka shukriya! 💛</p>';
       }
+      if (NF.fav) h += '<button id="favBtn" class="btn ' + (NF.isFav ? 'btn-danger' : 'btn-light') + ' mt-4 w-full" onclick="rideAct(\'favourite\').then(function(r){if(r.ok){NF.isFav=r.fav;BJ.toast(r.fav?\'Favourite mein add ❤️\':\'Favourite se hata diya\',\'ok\')}})">' + (NF.isFav ? '❤️ Favourite technician' : '🤍 Is technician ko favourite banayein') + '</button>';
+      if (NF.warranty) h += '<a href="' + BJ.url('customer/order.php?id=' + RIDE_ID) + '" class="mt-3 block rounded-2xl bg-emerald-50 p-3 text-center text-sm font-bold text-emerald-700 ring-1 ring-emerald-200"><i class="fa-solid fa-shield-halved"></i> ' + NF.warranty + ' din ki warranty: masla dobara ho to muft re-visit</a>';
       h += '<p class="mt-4 text-center text-xs text-slate-400"><i class="fa-solid fa-lock"></i> Chat band ho gayi. Ye order History mein chala gaya.</p>';
       h += '<a href="' + BJ.url('customer/index.php') + '" class="btn btn-dark mt-4 w-full">Home</a>';
       return h;
