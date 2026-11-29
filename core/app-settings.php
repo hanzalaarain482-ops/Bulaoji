@@ -156,7 +156,6 @@ function bj_app_settings_tiles(): array
     foreach (bj_integration_groups() as $slug => [$group, $icon, $desc]) {
         $integrations[] = [$group, $icon, 'admin/integrations.php?group=' . $slug, $desc, bj_integration_ready($slug), $icon === 'fa-whatsapp'];
     }
-    $nfOn = count(array_filter(array_keys(nf_list()), 'feature_on'));
     return [
         'Website & language' => [
             $tile('general'), $tile('contact'), $tile('donation'),
@@ -170,7 +169,7 @@ function bj_app_settings_tiles(): array
         'Safety & quality' => [$tile('otp'), $tile('masking'), $tile('photos'), $tile('levels'), $tile('autoblock'), $tile('sos')],
         'Integrations & API keys' => $integrations,
         'System' => [
-            ['Feature switches', 'fa-toggle-on', 'admin/features.php', $nfOn . ' of ' . count(nf_list()) . ' new features on', null, false],
+            ['App Features', 'fa-wand-magic-sparkles', 'admin/app-features.php', count(array_filter(array_keys(bj_app_features()), 'app_feature_on')) . ' of ' . count(bj_app_features()) . ' features on', null, false],
             ['Admin users', 'fa-user-shield', 'admin/admins.php', 'Who can open the admin panel', null, false],
             ['Server status & test email', 'fa-server', 'admin/settings.php?section=server', 'SMTP, push, call relay, HTTPS, cron', null, false],
         ],

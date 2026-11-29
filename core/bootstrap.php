@@ -484,6 +484,7 @@ require_once BJ_CORE . '/booking.php';
 require_once BJ_CORE . '/auth-helpers.php';
 require_once BJ_CORE . '/account-delete.php';
 require_once BJ_CORE . '/app-settings.php';
+require_once BJ_CORE . '/app-features.php';
 require_once BJ_CORE . '/layout/common.php';
 require_once BJ_CORE . '/home-render.php';
 

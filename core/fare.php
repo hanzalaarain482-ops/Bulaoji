@@ -66,8 +66,12 @@ function fare_estimate(int $categoryId, float $lat, float $lng): array
         $nearestKm = min($nearestKm, 3.0); // testing: technician may be in another city, keep the fare normal
     }
     $base = fare_for_distance($category, $nearestKm);
-    [$surge, $surgeLabel] = surge_now($lat, $lng);
-    $suggested = fare_round($base * $surge);
+    // time-of-day price (morning, office hours, evening rush, late night...) then surge (night / rain)
+    [$todBase, $todLabel] = tod_apply((float)$base);
+    [$surgeOnly, $surgeOnlyLabel] = surge_now($lat, $lng);
+    $suggested = fare_round($todBase * $surgeOnly);
+    $surge = $base > 0 ? round($suggested / $base, 2) : $surgeOnly;
+    $surgeLabel = implode(' + ', array_filter([$todLabel, $surgeOnlyLabel]));
     $minPercent = max(10, min(100, (int)setting('min_offer_percent', 70)));
     return [
         'ok' => true,
@@ -75,6 +79,7 @@ function fare_estimate(int $categoryId, float $lat, float $lng): array
         'base_suggested' => $base,
         'surge' => $surge,
         'surge_label' => $surgeLabel,
+        'time_label' => $todLabel,
         'min_allowed' => fare_round($suggested * $minPercent / 100),
         'nearest_km' => round($nearestKm, 1),
         'eta_min' => eta_minutes($nearestKm),

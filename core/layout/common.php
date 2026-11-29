@@ -298,10 +298,12 @@ function admin_header(string $title, string $active = '', array $opt = []): void
             'live' => ['fa-map-location-dot', 'Live map', 'admin/live-map.php', 0],
             'bookings' => ['fa-list-check', 'Orders', 'admin/bookings.php', 0],
         ],
+        'App Features' => [
+            'app-features' => ['fa-wand-magic-sparkles', 'App Features', 'admin/app-features.php', 0],
+        ],
         'App Settings' => [
             'app-settings' => ['fa-gear', 'App Settings', 'admin/app-settings.php', 0],
         ],
-        'New Features' => nf_sidebar_items(),
         'People' => [
             'technicians' => ['fa-screwdriver-wrench', 'Technicians', 'admin/technicians.php', $pendingTechs],
             'customers' => ['fa-users', 'Customers', 'admin/customers.php', 0],
