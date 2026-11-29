@@ -283,7 +283,8 @@ function app_footer(string $active = '', array $opt = []): void
 function admin_header(string $title, string $active = '', array $opt = []): void
 {
     bj_head($title . ' - Admin', $opt);
-    $pendingTechs = (int)q_val("SELECT COUNT(*) FROM technicians WHERE status = 'pending'");
+    [$frW, $frP] = fr_scope('city_id');
+    $pendingTechs = (int)q_val("SELECT COUNT(*) FROM technicians WHERE status = 'pending'$frW", $frP);
     $pendingPay = (int)q_val("SELECT COUNT(*) FROM fee_payments WHERE status = 'pending'");
     $openComplaints = (int)q_val("SELECT COUNT(*) FROM complaints WHERE status = 'open'");
     $unreadMsgs = (int)q_val('SELECT COUNT(*) FROM contact_messages WHERE is_read = 0');
@@ -324,6 +325,7 @@ function admin_header(string $title, string $active = '', array $opt = []): void
             'banners' => ['fa-images', 'App banners', 'admin/banners.php', 0],
         ],
     ];
+    $groups = fr_sidebar($groups);
     ?>
 <body class="bg-slate-100 text-slate-800 antialiased">
 <div class="flex min-h-screen">

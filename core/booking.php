@@ -108,6 +108,7 @@ function booking_create(int $customerId, array $data): int
         q('UPDATE promo_codes SET used_count = used_count + 1 WHERE id = ?', [$promo['promo']['id']]);
     }
     nf_booking_created($id, $customerId, $data);
+    fr_booking_created($id, $customerId, $data);
     $nb = q_one('SELECT customer_price, is_emergency, preferred_technician_id FROM bookings WHERE id = ?', [$id]);
     $price = (int)$nb['customer_price'];
     $cat = q_val('SELECT name FROM categories WHERE id = ?', [$data['category_id']]);

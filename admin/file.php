@@ -7,6 +7,10 @@ if (!preg_match('#^private/[a-z0-9_-]+/[A-Za-z0-9._-]+$#', $rel) || strpos($rel,
     http_response_code(400);
     exit('Bad path');
 }
+if (($frCity = fr_admin_city()) !== null && !q_val('SELECT d.id FROM technician_documents d JOIN technicians t ON t.id = d.technician_id WHERE d.file_path = ? AND t.city_id = ?', [$rel, $frCity])) {
+    http_response_code(403);
+    exit('This file belongs to another city.');
+}
 $file = BJ_ROOT . '/uploads/' . $rel;
 if (!is_file($file)) {
     http_response_code(404);

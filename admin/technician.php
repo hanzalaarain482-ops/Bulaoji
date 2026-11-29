@@ -5,6 +5,8 @@ $me = require_role('admin');
 $id = input_int('id');
 $t = q_one('SELECT t.*, c.name cat FROM technicians t LEFT JOIN categories c ON c.id = t.category_id WHERE t.id = ?', [$id]);
 if (!$t) { flash('error', 'No technician found.'); redirect('admin/technicians.php'); }
+fr_require_city($t['city_id'] ? (int)$t['city_id'] : null, 'admin/technicians.php');
+$frCityAdmin = fr_admin_city() !== null;
 
 if (is_post()) {
     csrf_check();
@@ -15,11 +17,39 @@ if (is_post()) {
                 flash('error', 'This technician has not passed the training test yet. Have them pass the test first, or tick "without training" and approve.');
                 redirect('admin/technician.php?id=' . $id);
             }
-            q("UPDATE technicians SET status = 'approved', verified_at = NOW(), admin_note = NULL WHERE id = ?", [$id]);
+            if (tv_on()) {
+                if ($err = tv_advance($t, 'final_approve', $me)) {
+                    flash('error', $err);
+                    redirect('admin/technician.php?id=' . $id);
+                }
+            } elseif ($frCityAdmin) {
+                flash('error', 'Only the super admin can give the final approval. Use "Send for final approval".');
+                redirect('admin/technician.php?id=' . $id);
+            }
+            q("UPDATE technicians SET status = 'approved', verify_stage = NULL, verified_at = NOW(), final_by = ?, admin_note = NULL WHERE id = ?", [$me['id'], $id]);
             q("UPDATE technician_documents SET status = 'approved' WHERE technician_id = ? AND status = 'pending'", [$id]);
             notify('technician', $id, 'Congratulations! Account verified', 'Now go online and start working.', 'technician/index.php', 'account');
             $sent = $t['email'] ? send_mail($t['email'], 'BulaoJi: your account is verified ✅', '<p>Assalam o Alaikum ' . e($t['name']) . ',</p><p>Congratulations! Your documents (CNIC) have been verified and your <b>BulaoJi Partner</b> account has been approved.</p><p>Open the app, tap the <b>Online</b> button and send offers on nearby requests.</p><p><a href="' . e(url('login.php?as=technician')) . '" style="display:inline-block;background:#facc15;color:#1e1b4b;padding:12px 22px;border-radius:12px;font-weight:bold;text-decoration:none">Log in</a></p><p style="color:#64748b;font-size:13px">Remember: on every completed order ' . e(commission_percent()) . '% platform fee has to be paid every night.</p>') : false;
             flash('ok', 'Technician approved.' . ($t['email'] ? ($sent ? ' Email sent.' : ' Email could not be sent (check SMTP settings).') : ' (There was no email address.)'));
+            break;
+        case 'tv_docs_ok':
+        case 'tv_physical_done':
+            $err = tv_advance($t, input('action') === 'tv_docs_ok' ? 'docs_ok' : 'physical_done', $me, $note);
+            flash($err ? 'error' : 'ok', $err ?: (input('action') === 'tv_docs_ok' ? 'Step 1 done. The technician was asked to visit the office.' : 'Office verification marked done. Sent to the super admin for final approval.'));
+            break;
+        case 'tv_forward':
+            if ($t['status'] === 'pending' && !tv_on()) {
+                q("UPDATE technicians SET verify_stage = 'final', physical_by = ?, physical_note = ? WHERE id = ?", [$me['id'], $note ?: null, $id]);
+                fr_notify_city_admins(null, 'Final approval needed', $t['name'] . ' was checked by the ' . fr_city_name($t['city_id'] ? (int)$t['city_id'] : null) . ' city admin. Please give the final approval.', 'admin/technician.php?id=' . $id, true);
+                flash('ok', 'Sent to the super admin for final approval.');
+            }
+            break;
+        case 'set_city':
+            if (fr_is_super()) {
+                $nc = input_int('city_id');
+                q('UPDATE technicians SET city_id = ? WHERE id = ?', [$nc && isset(fr_cities()[$nc]) ? $nc : null, $id]);
+                flash('ok', 'City saved.');
+            }
             break;
         case 'reject':
             q("UPDATE technicians SET status = 'rejected', admin_note = ?, is_online = 0 WHERE id = ?", [$note ?: 'Documents were not clear.', $id]);
@@ -38,6 +68,10 @@ if (is_post()) {
             flash('ok', 'Blocked.');
             break;
         case 'reactivate':
+            if ($frCityAdmin && !$t['verified_at']) {
+                flash('error', 'This technician never had the final approval. The super admin must approve them.');
+                break;
+            }
             q("UPDATE technicians SET status = 'approved', admin_note = NULL WHERE id = ?", [$id]);
             notify('technician', $id, 'Account active', 'Your account is active again.', 'technician/index.php', 'account');
             flash('ok', 'Active again.');
@@ -69,7 +103,8 @@ $reviews = q('SELECT r.*, u.name cust FROM reviews r LEFT JOIN users u ON u.id =
 $ledger = q('SELECT * FROM fee_ledger WHERE technician_id = ? ORDER BY id DESC LIMIT 20', [$id])->fetchAll();
 $balance = tech_fee_balance($id);
 $overdue = tech_fee_overdue($id);
-$docLabels = ['cnic_front' => 'CNIC front', 'cnic_back' => 'CNIC back', 'selfie' => 'Selfie', 'certificate' => 'Certificate', 'other' => 'Other'];
+$docLabels = tv_doc_labels();
+$stage = $t['status'] === 'pending' ? tv_stage($t) : null;
 admin_header($t['name'], 'technicians');
 ?>
 <div class="grid gap-6 xl:grid-cols-[1fr_1.3fr]">
@@ -81,8 +116,26 @@ admin_header($t['name'], 'technicians');
     <div><dt class="label">Phone</dt><dd><?= e($t['phone']) ?></dd></div><div><dt class="label">Email</dt><dd><?= e($t['email'] ?: '—') ?></dd></div>
     <div><dt class="label">CNIC</dt><dd class="font-mono"><?= e($t['cnic']) ?></dd></div><div><dt class="label">Tajurba</dt><dd><?= e($t['experience']) ?></dd></div>
     <div><dt class="label">Rating</dt><dd><?= $t['rating_count'] ? number_format((float)$t['rating'], 1) . '★ (' . (int)$t['rating_count'] . ')' : '—' ?></dd></div><div><dt class="label">Total earnings</dt><dd><?= money($t['total_earnings']) ?></dd></div>
+    <?php if ($t['father_name'] || $t['dob'] || $t['caste'] || $t['last_name']): ?>
+    <div><dt class="label">Father’s name</dt><dd><?= e($t['father_name'] ?: '—') ?></dd></div><div><dt class="label">Last name / caste</dt><dd><?= e(trim(($t['last_name'] ?: '') . ' / ' . ($t['caste'] ?: ''), ' /') ?: '—') ?></dd></div>
+    <div><dt class="label">Date of birth</dt><dd><?= $t['dob'] ? e(date('d M Y', strtotime($t['dob']))) . ' (' . (int)((time() - strtotime($t['dob'])) / 31557600) . ' yrs)' : '—' ?></dd></div><div><dt class="label">Address</dt><dd><?= e($t['address'] ?: '—') ?></dd></div>
+    <?php endif; ?>
+    <?php if (fr_on()): ?><div class="col-span-2"><dt class="label">Franchise city</dt><dd>
+      <?php if (fr_is_super()): ?><form method="post" class="flex flex-wrap gap-2"><?= csrf_field() ?><input type="hidden" name="action" value="set_city"><select class="field !w-44 !py-2" name="city_id"><option value="0">No city</option><?php foreach (fr_cities() as $cid => $c): ?><option value="<?= $cid ?>" <?= (int)$t['city_id'] === $cid ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select><button class="btn btn-light !py-2 text-sm">Save city</button></form>
+      <?php else: ?><?= e(fr_city_name($t['city_id'] ? (int)$t['city_id'] : null) ?: '—') ?><?php endif; ?>
+    </dd></div><?php endif; ?>
     <?php if ($t['admin_note']): ?><div class="col-span-2"><dt class="label">Admin note</dt><dd><?= e($t['admin_note']) ?></dd></div><?php endif; ?>
   </dl>
+  <?php if ($stage && (tv_on() || $stage === 'final')): $order = array_keys(TV_STAGES); $pos = array_search($stage, $order, true); ?>
+  <ol class="mt-5 grid gap-2 sm:grid-cols-3">
+    <?php foreach (TV_STAGES as $k => [$sl, $sd]): $i = array_search($k, $order, true); $done = $i < $pos; $cur = $i === $pos; ?>
+      <li class="rounded-xl p-3 text-sm <?= $done ? 'bg-emerald-50 text-emerald-800' : ($cur ? 'bg-amber-50 text-amber-800 ring-2 ring-amber-300' : 'bg-slate-50 text-slate-500') ?>"><p class="font-extrabold"><i class="fa-solid <?= $done ? 'fa-circle-check' : ($cur ? 'fa-hourglass-half' : 'fa-circle') ?>"></i> <?= $i + 1 ?>. <?= e($sl) ?></p><p class="mt-0.5 text-xs"><?= e($sd) ?></p>
+        <?php if ($k === 'review' && $t['docs_checked_at']): ?><p class="mt-1 text-[11px] font-bold">Done <?= e(date('d M, h:i A', strtotime($t['docs_checked_at']))) ?></p><?php endif; ?>
+        <?php if ($k === 'physical' && $t['physical_at']): ?><p class="mt-1 text-[11px] font-bold">Done <?= e(date('d M, h:i A', strtotime($t['physical_at']))) ?><?= $t['physical_note'] ? ' · ' . e($t['physical_note']) : '' ?></p><?php endif; ?>
+      </li>
+    <?php endforeach; ?>
+  </ol>
+  <?php endif; ?>
   <form method="post" class="mt-5 space-y-3 border-t border-slate-100 pt-4">
     <?= csrf_field() ?>
     <input class="field !py-2" name="note" placeholder="Note / reason (for reject, suspend)">
@@ -91,7 +144,12 @@ admin_header($t['name'], 'technicians');
       <?php if (!(int)$tr['passed']): ?><label class="mt-2 flex items-center gap-2 font-semibold"><input type="checkbox" name="skip_training" value="1"> Approve without training</label><?php endif; ?></div>
     <?php endif; ?>
     <div class="flex flex-wrap gap-2">
-      <?php if ($t['status'] !== 'approved'): ?><button name="action" value="approve" class="btn btn-green !py-2"><i class="fa-solid fa-check"></i> Approve + email</button><?php endif; ?>
+      <?php if (tv_on() && $stage === 'review' && tv_can_act($t, 'review')): ?><button name="action" value="tv_docs_ok" class="btn btn-green !py-2"><i class="fa-solid fa-file-circle-check"></i> Step 1: documents OK, call to office</button><?php endif; ?>
+      <?php if (tv_on() && $stage === 'physical' && tv_can_act($t, 'physical')): ?><button name="action" value="tv_physical_done" class="btn btn-green !py-2"><i class="fa-solid fa-building-circle-check"></i> Step 2: office verification done</button><?php endif; ?>
+      <?php if (tv_on() && $stage === 'final' && !fr_is_super()): ?><span class="rounded-xl bg-sky-50 px-3 py-2 text-sm font-bold text-sky-800"><i class="fa-solid fa-hourglass-half"></i> Waiting for the super admin’s final approval</span><?php endif; ?>
+      <?php if (!tv_on() && $frCityAdmin && $t['status'] === 'pending' && $stage !== 'final'): ?><button name="action" value="tv_forward" class="btn btn-green !py-2"><i class="fa-solid fa-share"></i> Send for final approval</button><?php endif; ?>
+      <?php if (!tv_on() && $frCityAdmin && $stage === 'final'): ?><span class="rounded-xl bg-sky-50 px-3 py-2 text-sm font-bold text-sky-800"><i class="fa-solid fa-hourglass-half"></i> Waiting for the super admin’s final approval</span><?php endif; ?>
+      <?php if ($t['status'] !== 'approved' && (tv_on() ? ($stage === 'final' && fr_is_super()) : !$frCityAdmin)): ?><button name="action" value="approve" class="btn btn-green !py-2"><i class="fa-solid fa-check"></i> <?= tv_on() ? 'Step 3: final approval + email' : 'Approve + email' ?></button><?php endif; ?>
       <?php if (in_array($t['status'], ['pending', 'approved'], true)): ?><button name="action" value="reject" class="btn btn-danger !py-2">Reject</button><?php endif; ?>
       <?php if ($t['status'] === 'approved'): ?><button name="action" value="suspend" class="btn btn-light !py-2">Suspend</button><?php endif; ?>
       <?php if (in_array($t['status'], ['suspended', 'blocked'], true)): ?><button name="action" value="reactivate" class="btn btn-green !py-2">Reactivate</button><?php endif; ?>
@@ -110,7 +168,7 @@ admin_header($t['name'], 'technicians');
 <div>
 <?php admin_card_start('Documents (' . count($docs) . ')'); ?>
   <div class="grid gap-4 sm:grid-cols-2">
-  <?php foreach ($docs as $d): $isPdf = str_ends_with($d['file_path'], '.pdf'); $src = url('admin/file.php?path=' . urlencode($d['file_path'])); ?>
+  <?php foreach ($docs as $d): $isPdf = str_ends_with($d['file_path'], '.pdf'); $src = strpos($d['file_path'], 'public/') === 0 ? upload_url($d['file_path']) : url('admin/file.php?path=' . urlencode($d['file_path'])); ?>
     <div class="rounded-xl border border-slate-200 p-3">
       <a href="<?= e($src) ?>" target="_blank"><?php if ($isPdf): ?><div class="grid h-40 place-items-center rounded-lg bg-slate-100 text-4xl text-slate-400"><i class="fa-solid fa-file-pdf"></i></div><?php else: ?><img src="<?= e($src) ?>" alt="" class="h-40 w-full rounded-lg object-cover"><?php endif; ?></a>
       <div class="mt-2 flex items-center justify-between"><p class="text-sm font-bold"><?= e($docLabels[$d['doc_type']] ?? $d['doc_type']) ?></p><span class="text-xs font-bold <?= $d['status'] === 'approved' ? 'text-emerald-600' : ($d['status'] === 'rejected' ? 'text-rose-600' : 'text-amber-600') ?>"><?= e($d['status']) ?></span></div>

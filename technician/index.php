@@ -9,6 +9,11 @@ $today = q_one("SELECT COUNT(*) AS jobs, COALESCE(SUM(final_price),0) AS earned 
 $balance = tech_fee_balance($me['id']);
 $overdue = tech_fee_overdue($me['id']);
 
+// ---------- 3-step verification (feature "Technician 3-step verification") ----------
+if ($t['status'] !== 'approved' && tv_on()) {
+    require BJ_CORE . '/tv-status.php';
+    exit;
+}
 // ---------- not approved yet ----------
 if ($t['status'] !== 'approved') {
     $docs = q('SELECT doc_type, status, note FROM technician_documents WHERE technician_id = ? ORDER BY id DESC', [$me['id']])->fetchAll();

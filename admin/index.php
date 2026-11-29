@@ -1,6 +1,10 @@
 <?php
 require_once __DIR__ . '/../core/bootstrap.php';
 $me = require_role('admin');
+if (fr_admin_city() !== null) {
+    require BJ_CORE . '/franchise-dashboard.php';
+    exit;
+}
 $isSuper = (int)q_val("SELECT MIN(id) FROM users WHERE role = 'admin'") === $me['id'];
 if (is_post()) {
     csrf_check();

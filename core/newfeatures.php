@@ -34,6 +34,8 @@ function nf_list(): array
         'attendance' => ['title' => 'Attendance + online hours', 'icon' => 'fa-user-clock', 'desc' => 'How many hours a technician was online and how many days they worked.', 'who' => 'Technician', 'page' => 'admin/nf-attendance.php'],
         'loyalty' => ['title' => 'Loyalty points', 'icon' => 'fa-coins', 'desc' => 'Points on every order, turn points into wallet money.', 'who' => 'Customer', 'page' => 'admin/nf-loyalty.php'],
         'fraud' => ['title' => 'Fake order / fraud alert', 'icon' => 'fa-user-secret', 'desc' => 'Repeated cancels, very fast "complete", orders between the same pair: alert to admin.', 'who' => 'Admin', 'page' => 'admin/nf-fraud.php'],
+        'tech_verify' => ['title' => 'Technician 3-step verification', 'icon' => 'fa-user-shield', 'desc' => 'Big online form (father’s name, caste, date of birth, CNIC, profile photo, police certificate, employer letter), then an office visit marked by the city admin, then final approval by the super admin. The technician app unlocks only after the final approval.', 'who' => 'Technician + Admin', 'page' => 'admin/verification.php'],
+        'franchise' => ['title' => 'City franchises (city admins)', 'icon' => 'fa-building-flag', 'desc' => 'Karachi, Hyderabad, Islamabad and more: each city gets its own admin who sees only that city’s orders, technicians and customers. Technician first approval by the city admin, final approval by the super admin.', 'who' => 'Admin', 'page' => 'admin/franchise.php'],
     ];
 }
 

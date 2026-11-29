@@ -3,6 +3,7 @@ require_once __DIR__ . '/../core/bootstrap.php';
 $me = require_role('admin');
 $b = booking_load(input_int('id'));
 if (!$b) { flash('error', 'Order not found.'); redirect('admin/bookings.php'); }
+fr_require_city(isset($b['city_id']) && $b['city_id'] ? (int)$b['city_id'] : null, 'admin/bookings.php');
 if (is_post()) {
     csrf_check();
     try {

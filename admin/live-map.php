@@ -2,8 +2,10 @@
 require_once __DIR__ . '/../core/bootstrap.php';
 $me = require_role('admin');
 if (input('json') === '1') {
-    $techs = q("SELECT t.id, t.name, t.current_lat lat, t.current_lng lng, c.name cat, (SELECT COUNT(*) FROM bookings b WHERE b.technician_id = t.id AND b.status IN ('accepted','arrived','in_progress')) busy FROM technicians t LEFT JOIN categories c ON c.id = t.category_id WHERE t.is_online = 1 AND t.last_seen_at > NOW() - INTERVAL 10 MINUTE AND t.current_lat IS NOT NULL")->fetchAll();
-    $reqs = q("SELECT b.id, b.status, b.customer_lat lat, b.customer_lng lng, c.name cat, b.customer_price price FROM bookings b LEFT JOIN categories c ON c.id = b.category_id WHERE b.status IN ('searching','accepted','arrived','in_progress')")->fetchAll();
+    [$tw, $tp] = fr_scope('t.city_id');
+    [$bw, $bp] = fr_scope('b.city_id');
+    $techs = q("SELECT t.id, t.name, t.current_lat lat, t.current_lng lng, c.name cat, (SELECT COUNT(*) FROM bookings b WHERE b.technician_id = t.id AND b.status IN ('accepted','arrived','in_progress')) busy FROM technicians t LEFT JOIN categories c ON c.id = t.category_id WHERE t.is_online = 1 AND t.last_seen_at > NOW() - INTERVAL 10 MINUTE AND t.current_lat IS NOT NULL$tw", $tp)->fetchAll();
+    $reqs = q("SELECT b.id, b.status, b.customer_lat lat, b.customer_lng lng, c.name cat, b.customer_price price FROM bookings b LEFT JOIN categories c ON c.id = b.category_id WHERE b.status IN ('searching','accepted','arrived','in_progress')$bw", $bp)->fetchAll();
     json_out(['ok' => true, 'techs' => $techs, 'requests' => $reqs]);
 }
 admin_header('Live map', 'live', ['map' => true]);
