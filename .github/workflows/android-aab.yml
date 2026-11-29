@@ -7,7 +7,7 @@ on:
     branches: [android-splash-order-alerts]
     paths: ['android/**', '.github/workflows/android-aab.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   aab:
     runs-on: ubuntu-latest
@@ -32,3 +32,10 @@ jobs:
         with:
           name: bulaoji-aab-unsigned
           path: ${{ runner.temp }}/out/*.aab
+      - name: Also keep them on the android-aab-unsigned branch (easy to fetch with git)
+        run: |
+          cd $RUNNER_TEMP/out
+          git init -q -b android-aab-unsigned && cp $GITHUB_WORKSPACE/android/README-PLAY.md .
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add *.aab README-PLAY.md
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Unsigned AABs from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-aab-unsigned
