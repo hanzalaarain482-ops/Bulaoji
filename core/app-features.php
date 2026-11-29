@@ -358,16 +358,3 @@ function app_feature_save_integration(string $slug): void
         set_setting('k_' . $k, mb_substr($v, 0, 8000));
     }
 }
-
-/** Sidebar group "App Features": the big colourful entry plus every feature with its on/off dot. */
-function app_features_sidebar_items(): array
-{
-    $list = bj_app_features();
-    $on = count(array_filter(array_keys($list), 'app_feature_on'));
-    $items = ['app-features' => ['fa-wand-magic-sparkles', 'All features · ' . $on . '/' . count($list) . ' on', 'admin/app-features.php', 0]];
-    $badges = nf_badges();
-    foreach ($list as $k => $f) {
-        $items['af-' . $k] = [($f['brand'] ? 'fa-brands ' : '') . $f['icon'], $f['title'], $f['page'], $badges[$k] ?? 0, !app_feature_on($k), $f['color']];
-    }
-    return $items;
-}

@@ -297,7 +297,9 @@ function admin_header(string $title, string $active = '', array $opt = []): void
             'live' => ['fa-map-location-dot', 'Live map', 'admin/live-map.php', 0],
             'bookings' => ['fa-list-check', 'Orders', 'admin/bookings.php', 0],
         ],
-        'App Features' => app_features_sidebar_items(),
+        'App Features' => [
+            'app-features' => ['fa-wand-magic-sparkles', 'App Features', 'admin/app-features.php', 0],
+        ],
         'App Settings' => [
             'app-settings' => ['fa-gear', 'App Settings', 'admin/app-settings.php', 0],
         ],
@@ -331,7 +333,6 @@ function admin_header(string $title, string $active = '', array $opt = []): void
     <div class="flex items-center justify-between px-5 py-5"><a href="<?= e(url('admin/index.php')) ?>"><?= bj_logo('text-lg', true) ?></a><button class="lg:hidden" onclick="document.getElementById('aside').classList.add('hidden')" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>
     <nav class="flex-1 space-y-5 px-3 pb-8">
       <?php foreach ($groups as $group => $items): ?>
-        <?php if ($group === 'App Features'): bj_sidebar_app_features($items, $active); continue; endif; ?>
         <div>
           <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500"><?= e($group) ?></p>
           <?php foreach ($items as $key => $it): [$icon, $label, $href, $badge] = $it; $off = !empty($it[4]); $isActive = $active === $key || ($key === 'app-settings' && in_array($active, BJ_APP_SETTINGS_PAGES, true)); ?>
@@ -365,46 +366,6 @@ function admin_header(string $title, string $active = '', array $opt = []): void
     </header>
     <main class="flex-1 p-4 lg:p-8">
       <?php bj_flashes(); ?>
-    <?php
-}
-
-/** The big colourful "App Features" block of the admin sidebar. */
-function bj_sidebar_app_features(array $items, string $active): void
-{
-    $uri = $_SERVER['REQUEST_URI'] ?? '';
-    $all = array_shift($items);
-    $features = bj_app_features();
-    $openKey = null;
-    foreach ($features as $k => $f) {
-        $isHere = strpos($uri, 'app-feature.php?key=' . $k) !== false && preg_match('/key=' . preg_quote($k, '/') . '(&|$)/', $uri)
-            || (!empty($f['manage']) && strpos($uri, '/' . explode('?', $f['manage'])[0]) !== false);
-        if ($isHere) {
-            $openKey = $k;
-            break;
-        }
-    }
-    $mainActive = $active === 'app-features' || $active === 'features';
-    ?>
-        <div class="bjf-side">
-          <a href="<?= e(url($all[2])) ?>" class="bjf-side-main <?= $mainActive ? 'is-active' : '' ?>">
-            <span class="bjf-side-ico"><i class="fa-solid <?= e($all[0]) ?>"></i></span>
-            <span class="min-w-0 flex-1"><span class="block text-[15px] font-extrabold leading-tight text-white">App Features</span><span class="block truncate text-[11px] font-semibold text-white/80"><?= e(substr($all[1], strpos($all[1], '·') + 2)) ?></span></span>
-            <i class="fa-solid fa-chevron-right text-xs text-white/70"></i>
-          </a>
-          <details class="mt-2" <?= $openKey || $mainActive ? 'open' : '' ?>>
-            <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500 hover:text-white">Every feature<i class="fa-solid fa-chevron-down text-[9px]"></i></summary>
-            <div class="mt-1 space-y-0.5">
-            <?php foreach ($items as $key => $it): [$icon, $label, $href, $badge, $off, $color] = $it; $k = substr($key, 3); ?>
-              <a href="<?= e(url($href)) ?>" class="bjf-side-item <?= $openKey === $k ? 'is-active' : '' ?> <?= $off && $openKey !== $k ? 'is-off' : '' ?>">
-                <span class="bjf-dot bjf-<?= e($color) ?>"><i class="<?= strpos($icon, 'fa-brands') === 0 ? $icon : 'fa-solid ' . $icon ?>"></i></span>
-                <span class="min-w-0 flex-1 truncate"><?= e($label) ?></span>
-                <?php if ($badge > 0): ?><span class="rounded-full bg-rose-500 px-2 text-[11px] font-bold text-white"><?= (int)$badge ?></span><?php endif; ?>
-                <span class="bjf-led <?= $off ? '' : 'is-on' ?>" title="<?= $off ? 'Off' : 'On' ?>"></span>
-              </a>
-            <?php endforeach; ?>
-            </div>
-          </details>
-        </div>
     <?php
 }
 
