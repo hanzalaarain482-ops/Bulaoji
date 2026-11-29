@@ -48,13 +48,42 @@ function check_password(string $given, string $stored, string $table, int $id): 
 
 function password_problem(string $pw): ?string
 {
-    if (strlen($pw) < 6) {
-        return 'Password kam se kam 6 characters ka ho.';
+    if (strlen($pw) < 8) {
+        return 'Password kam se kam 8 characters ka ho.';
     }
     if (strlen($pw) > 72) {
         return 'Password 72 characters se chhota rakhein.';
     }
+    $common = ['password', '12345678', '123456789', '1234567890', 'qwertyui', 'qwerty123', 'admin123',
+        '11111111', '00000000', 'iloveyou', 'password1', 'abc12345', 'bulaoji123', 'pakistan1'];
+    if (in_array(strtolower($pw), $common, true)) {
+        return 'Ye password bahut aam hai. Mazboot password rakhein.';
+    }
     return null;
+}
+
+// ------------------------------------------------------------------ Admin secret gate
+/** The gate is ON only when BOTH a secret slug and a security code are set in config.local.php. */
+function admin_gate_enabled(): bool
+{
+    return (string)config('admin_gate_slug', '') !== '' && (string)config('admin_gate_code', '') !== '';
+}
+
+/** IP is locked for 24h after 3 wrong attempts at the secret door (code or admin login). */
+function admin_gate_locked(): bool
+{
+    $n = (int)q_val("SELECT COUNT(*) FROM login_attempts WHERE identifier = 'admin_gate' AND ip = ? AND created_at > NOW() - INTERVAL 24 HOUR", [client_ip()]);
+    return $n >= 3;
+}
+
+function admin_gate_failed(): void
+{
+    q("INSERT INTO login_attempts (ip, identifier) VALUES (?, 'admin_gate')", [client_ip()]);
+}
+
+function admin_gate_cleared(): void
+{
+    q("DELETE FROM login_attempts WHERE identifier = 'admin_gate' AND ip = ?", [client_ip()]);
 }
 
 /** Simple spam guard for public forms: hidden honeypot field + one submission per 30 seconds. */

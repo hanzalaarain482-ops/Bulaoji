@@ -64,6 +64,20 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: strict-origin-when-cross-origin');
     header('Permissions-Policy: geolocation=(self), microphone=(self), camera=()');
+    // HSTS: force HTTPS for a year once the site is served over SSL. Harmless on HTTP (ignored by browsers).
+    if ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+    // Content-Security-Policy. Blocks plugins/base-tag hijack/clickjacking and limits where scripts may load
+    // from, so a stored-XSS payload has far less room to run. Inline handlers still work ('unsafe-inline').
+    // Override with config('csp'), or set it to '' to turn CSP off if a feature breaks.
+    $csp = config('csp', "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' https:; "
+        . "style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; "
+        . "font-src 'self' data: https:; connect-src 'self' https: wss:; frame-src 'self' https:; "
+        . "object-src 'none'; base-uri 'self'; form-action 'self' https:; frame-ancestors 'self'");
+    if (is_string($csp) && $csp !== '') {
+        header('Content-Security-Policy: ' . $csp);
+    }
 }
 
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
@@ -226,14 +240,39 @@ function slugify(string $text): string
     return $text !== '' ? substr($text, 0, 120) : 'item-' . time();
 }
 
-/** Very small HTML cleaner for CMS content written by admins. */
+/**
+ * HTML cleaner for CMS content written by admins (blog, pages, home sections).
+ * Allow-light / deny-heavy: strips every tag that can run code or load remote code, removes all
+ * event handlers, and neutralises script-bearing URLs (including HTML-entity / whitespace obfuscation).
+ * This is defence-in-depth on admin-only input; the site's CSP is the second layer.
+ */
 function clean_html(?string $html): string
 {
     $html = (string)$html;
-    $html = preg_replace('#<(script|style|iframe|object|embed|form|input|button|meta|link)[^>]*>.*?</\1>#is', '', $html);
-    $html = preg_replace('#<(script|style|iframe|object|embed|form|input|button|meta|link)[^>]*/?>#is', '', $html);
-    $html = preg_replace('#\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $html);
-    $html = preg_replace('#(href|src)\s*=\s*(["\'])\s*(javascript:|vbscript:|data:(?!image/(?:png|jpe?g|gif|webp);base64,))[^"\']*\2#i', '$1="#"', $html);
+    // Decode numeric/hex entities so "j&#97;vascript:" style obfuscation can't slip past the URL filter.
+    $decodeUrl = static function (string $s): string {
+        return html_entity_decode(preg_replace('/[\x00-\x20\x7f]+/', '', $s), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    };
+    $bad = 'script|style|iframe|frame|frameset|object|embed|applet|form|input|button|textarea|select|option|meta|link|base|svg|math|template|noscript';
+    // paired dangerous tags with their content
+    $html = preg_replace('#<(' . $bad . ')\b[^>]*>.*?</\1\s*>#is', '', $html);
+    // any remaining dangerous open/self-closing tags
+    $html = preg_replace('#</?(' . $bad . ')\b[^>]*>#is', '', $html);
+    // strip every event handler (onclick, onerror, onload, ...)
+    $html = preg_replace('#\son[a-z0-9_]+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $html);
+    // strip inline style attributes that smuggle script/expression/url(javascript:)
+    $html = preg_replace_callback('#\sstyle\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', static function ($m) {
+        return preg_match('#(expression\s*\(|javascript:|vbscript:|url\s*\(\s*["\']?\s*(javascript|data|vbscript):)#i', $m[0]) ? '' : $m[0];
+    }, $html);
+    // neutralise script-bearing URLs in any attribute (href, src, srcset, xlink:href, formaction, poster, ...)
+    $html = preg_replace_callback('#\s(?:href|src|srcset|xlink:href|formaction|action|poster|data|background|cite)\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', static function ($m) use ($decodeUrl) {
+        $val = $decodeUrl(trim($m[1], "\"'"));
+        if (preg_match('#^\s*(javascript|vbscript):#i', $val)
+            || preg_match('#^\s*data:(?!image/(?:png|jpe?g|gif|webp)[;,])#i', $val)) {
+            return ' href="#"';
+        }
+        return $m[0];
+    }, $html);
     return $html;
 }
 
@@ -331,6 +370,14 @@ function home_for(string $role): string
 function require_role($roles): array
 {
     $roles = (array)$roles;
+    // Admin secret gate: when enabled, /admin/* is invisible unless the visitor passed the secret
+    // door (admin-gate.php). Returns a plain 404 so the panel's existence is not revealed — even to a
+    // logged-in admin who skipped the gate, and even before any login.
+    if ($roles === ['admin'] && admin_gate_enabled() && empty($_SESSION['admin_gate_ok'])) {
+        http_response_code(404);
+        header('Content-Type: text/html; charset=utf-8');
+        exit('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 Not Found</title><div style="font-family:system-ui;max-width:420px;margin:18vh auto;text-align:center"><h1 style="font-size:64px;margin:0">404</h1><p>The page you are looking for was not found.</p></div>');
+    }
     $me = auth();
     if (!$me) {
         $_SESSION['after_login'] = $_SERVER['REQUEST_URI'] ?? '';
