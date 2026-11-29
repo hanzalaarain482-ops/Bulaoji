@@ -20,6 +20,10 @@ if (is_post()) {
         if ($u && check_password($password, (string)$u['password'], 'users', (int)$u['id'])) {
             if ($u['status'] !== 'active') {
                 $error = 'Aap ka account block hai. Support se rabta karein.';
+            } elseif ($u['role'] === 'admin' && admin_gate_enabled()) {
+                // Admins may only sign in through the secret door when the gate is enabled.
+                login_failed($key);
+                $error = 'Phone number ya password ghalat hai.';
             } else {
                 login_cleared($key);
                 login_as($u['role'] === 'admin' ? 'admin' : 'customer', (int)$u['id'], $u['name']);

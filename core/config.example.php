@@ -56,6 +56,18 @@ return [
     'turn_user' => '',
     'turn_pass' => '',
 
+    // ---- Admin secret door (extra protection for the admin panel) ------
+    // Jab dono bhar diye jayen, admin panel /admin se nahi khulega. Pehle is secret link par jana hoga:
+    //     https://<your-site>/admin-gate.php?__gate=THE-SLUG-BELOW
+    // Phir security code, phir admin phone + password. 3 ghalat koshishon par us IP ko 24 ghante block.
+    // Dono khali chhor dein to gate band rehta hai (admin normal login.php se login karega).
+    'admin_gate_slug' => '',   // e.g. 'g7-door-x92' (link ka secret hissa, URL mein aata hai)
+    'admin_gate_code' => '',   // e.g. a long passphrase (screen par maanga jata hai, URL mein nahi)
+
+    // Content-Security-Policy. Leave null for the safe built-in default. Set to '' to turn CSP off,
+    // or a full policy string to customise it.
+    'csp' => null,
+
     // Show detailed PHP errors (only on your own computer, never on the live site).
     'debug' => false,
 ];
