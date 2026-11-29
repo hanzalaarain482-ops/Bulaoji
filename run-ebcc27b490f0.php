@@ -1,8 +1,9 @@
 <?php
 // One-time BulaoJi updater (v3 + new features): copies ./files over the live site (keeps core/config.local.php, uploads, storage data), then deletes this folder.
 $hash = '16cb6f2c456e4e10e6389e354164ea89bc912af9ff2ad93ba403b95bdbfcd849';
+header('Cache-Control: no-store, private');
 if (!hash_equals($hash, hash('sha256', (string)($_GET['t'] ?? '')))) { http_response_code(404); exit; }
-header('Content-Type: text/plain; charset=utf-8');
+header('Content-Type: text/plain; charset=utf-8'); header('Cache-Control: no-store, no-cache, private');
 $src = __DIR__ . '/files';
 $dst = dirname(__DIR__);
 $skip = ['core/config.local.php'];
