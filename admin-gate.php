@@ -3,7 +3,7 @@
  * Admin secret door.
  * Only reachable at  https://<site>/admin-gate.php?__gate=<your-secret-slug>
  * (or a pretty URL if you add the optional .htaccess rewrite). Both the slug and the security
- * code are set by YOU in core/config.local.php — see docs/KEYS.md / the install notes.
+ * code are set by YOU in core/config.local.php.
  *
  * Flow:  secret link  ->  security code  ->  admin phone + password  ->  admin panel.
  * 3 wrong attempts (code or login) from one IP  =>  that IP is locked for 24 hours.
@@ -41,7 +41,7 @@ if (is_post() && !$locked) {
         } else {
             admin_gate_failed();
             $locked = admin_gate_locked();
-            $error = 'Security code is wrong.';
+            $error = 'Security code ghalat hai.';
         }
     } elseif ($action === 'login' && !empty($_SESSION['admin_gate_code_ok'])) {
         $phone = normalize_phone(input('phone'));
@@ -59,24 +59,26 @@ if (is_post() && !$locked) {
         }
         admin_gate_failed();
         $locked = admin_gate_locked();
-        $error = 'Login details are wrong.';
+        $error = 'Login details ghalat hain.';
     }
 }
 
-bj_head('Secure Access');
+bj_head('Secure Access', ['no_i18n' => true]);
 ?>
 <body class="min-h-[100dvh] bg-ink text-slate-800 antialiased">
-<div class="mx-auto flex min-h-[100dvh] max-w-[440px] flex-col justify-center px-6 py-10">
-  <div class="rounded-3xl bg-white p-8 shadow-2xl">
-    <div class="mb-6 grid h-12 w-12 place-items-center rounded-2xl bg-ink text-white"><i class="fa-solid fa-shield-halved"></i></div>
-    <h1 class="text-2xl font-extrabold text-ink">Secure access</h1>
+<div class="mx-auto flex min-h-[100dvh] max-w-[480px] flex-col">
+  <div class="relative px-6 pb-16 pt-10 text-white">
+    <div class="grid h-10 w-10 place-items-center rounded-full bg-white/10"><i class="fa-solid fa-shield-halved"></i></div>
+    <h1 class="mt-8 text-3xl font-extrabold leading-tight">Secure access</h1>
+    <p class="mt-2 text-slate-300"><?= $step === 'code' ? 'Enter your security code.' : 'Now enter your admin login.' ?></p>
+  </div>
+  <div class="-mt-8 flex-1 rounded-t-[2rem] bg-white px-6 pb-10 pt-6">
     <?php if ($locked): ?>
-      <p class="mt-6 rounded-2xl bg-rose-50 px-4 py-4 text-sm font-bold text-rose-700"><i class="fa-solid fa-lock mr-1"></i> Too many wrong attempts. This access has been blocked for 24 hours.</p>
+      <div class="rounded-2xl bg-rose-50 px-4 py-4 text-sm font-bold text-rose-700"><i class="fa-solid fa-lock mr-1"></i> Too many wrong attempts. This access is locked for 24 hours.</div>
     <?php else: ?>
-      <p class="mt-1 text-sm text-slate-500"><?= $step === 'code' ? 'Enter the security code first.' : 'Now enter your admin login details.' ?></p>
-      <?php if ($error): ?><div class="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700"><i class="fa-solid fa-circle-exclamation mr-1"></i><?= e($error) ?></div><?php endif; ?>
+      <?php if ($error): ?><div class="mb-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700"><i class="fa-solid fa-circle-exclamation mr-1"></i><?= e($error) ?></div><?php endif; ?>
       <?php if ($step === 'code'): ?>
-      <form method="post" class="mt-6 space-y-4" autocomplete="off">
+      <form method="post" class="space-y-4" autocomplete="off">
         <?= csrf_field() ?>
         <input type="hidden" name="__gate" value="<?= e($given) ?>">
         <input type="hidden" name="action" value="code">
@@ -84,7 +86,7 @@ bj_head('Secure Access');
         <button class="btn btn-primary w-full text-lg">Continue <i class="fa-solid fa-arrow-right"></i></button>
       </form>
       <?php else: ?>
-      <form method="post" class="mt-6 space-y-4">
+      <form method="post" class="space-y-4">
         <?= csrf_field() ?>
         <input type="hidden" name="__gate" value="<?= e($given) ?>">
         <input type="hidden" name="action" value="login">
@@ -93,7 +95,7 @@ bj_head('Secure Access');
         <button class="btn btn-primary w-full text-lg">Login <i class="fa-solid fa-arrow-right"></i></button>
       </form>
       <?php endif; ?>
-      <p class="mt-6 text-center text-xs text-slate-400">Blocked for 24 hours after 3 wrong attempts.</p>
+      <p class="mt-6 text-center text-xs text-slate-400">Locked for 24 hours after 3 wrong attempts.</p>
     <?php endif; ?>
   </div>
 </div>
