@@ -109,7 +109,8 @@ function closeCounter() { var m = document.getElementById('counterModal'); m.cla
     if (s.emergency) h += '<p class="mt-3 rounded-2xl bg-rose-50 px-3 py-2 text-sm font-extrabold text-rose-700">🚨 Emergency request: sent to all nearby technicians (' + NF.emMin + ' min). +' + BJ.money(s.emergency_fee) + ' included.</p>';
     if (s.favourite) h += '<p class="mt-3 rounded-2xl bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700">❤️ Sent first to your favourite technician</p>';
     if (s.scheduled_label) h += '<p class="mt-3 rounded-2xl bg-sky-50 px-3 py-2 text-sm font-bold text-sky-800"><i class="fa-regular fa-calendar"></i> Scheduled: ' + BJ.esc(s.scheduled_label) + '</p>';
-    if (s.surge > 1) h += '<p class="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">⚡ ' + BJ.esc(s.surge_label) + '</p>';
+    if (s.surge_label && s.surge > 1) h += '<p class="mt-2 rounded-2xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">⚡ ' + BJ.esc(s.surge_label) + '</p>';
+    else if (s.surge_label) h += '<p class="mt-2 rounded-2xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"><i class="fa-solid fa-clock"></i> ' + BJ.esc(s.surge_label) + '</p>';
     if (s.discount > 0) h += '<p class="mt-2 rounded-2xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"><i class="fa-solid fa-ticket"></i> Promo: ' + BJ.money(s.discount) + ' off</p>';
     h += '<div class="mt-4 grid grid-cols-3 gap-2">' + [20, 50, 100].map(function (n) { return '<button class="btn btn-light !py-2.5 text-sm" onclick="rideAct(\'raise\',{price:' + (s.price + n) + '})">+ Rs ' + n + '</button>'; }).join('') + '</div>';
     h += '<p class="mt-2 text-center text-xs text-slate-400">Raising the price gets a technician faster</p>';

@@ -23,8 +23,10 @@ if (is_post()) {
         }
     }
     $back = input('back');
-    redirect($back !== '' && preg_match('#^admin/[a-z0-9\-]+\.php$#', $back) ? $back : 'admin/features.php');
+    redirect($back !== '' && preg_match('#^admin/[a-z0-9\-]+\.php$#', $back) ? $back : 'admin/app-features.php');
 }
+// the switchboard moved to Admin > App Features (colourful cards); old links still work
+redirect('admin/app-features.php');
 $on = array_filter(array_keys($list), 'feature_on');
 $demo = nf_demo_count();
 $badges = nf_badges();

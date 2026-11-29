@@ -144,7 +144,9 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
       var first = !est; est = r;
       if (first || Number(priceEl.value) < r.min_allowed) priceEl.value = r.suggested;
       var si = document.getElementById('surgeInfo');
-      if (r.surge > 1) { si.textContent = '⚡ ' + r.surge_label + ' · the price is a bit higher right now'; si.classList.remove('hidden'); } else si.classList.add('hidden');
+      if (r.surge > 1 && r.surge_label) { si.textContent = '⚡ ' + r.surge_label + ' · the price is a bit higher right now'; si.classList.remove('hidden'); }
+      else if (r.surge_label) { si.textContent = '🕒 ' + r.surge_label + ' · lower price right now'; si.classList.remove('hidden'); }
+      else si.classList.add('hidden');
       document.getElementById('nearInfo').innerHTML = r.tech_count
         ? '<i class="fa-solid fa-circle text-[8px] text-emerald-500"></i> ' + r.tech_count + ' technicians nearby · ' + r.nearest_km + ' km'
         : '<i class="fa-solid fa-circle text-[8px] text-amber-500"></i> No technician online nearby right now';

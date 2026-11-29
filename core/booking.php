@@ -101,7 +101,7 @@ function booking_create(int $customerId, array $data): int
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'searching', $expiresSql, ?, ?, ?, ?, ?)", array_merge([
         $customerId, $data['category_id'], $data['problem'], $data['address'], $data['lat'], $data['lng'], $data['lat'], $data['lng'],
         $price, $est['suggested'], $est['nearest_km'], $data['image'] ?? null,
-    ], $expiresParam, [$scheduled, $est['surge'], $est['surge_label'] ?: null, $promo ? $promo['promo']['id'] : null, $promo ? $promo['discount'] : 0]));
+    ], $expiresParam, [$scheduled, $est['surge'], $est['surge_label'] !== '' ? mb_substr($est['surge_label'], 0, 60) : null, $promo ? $promo['promo']['id'] : null, $promo ? $promo['discount'] : 0]));
     $id = (int)db()->lastInsertId();
     if ($promo) {
         q('INSERT INTO promo_redemptions (promo_id, customer_id, booking_id, discount) VALUES (?, ?, ?, ?)', [$promo['promo']['id'], $customerId, $id, $promo['discount']]);
@@ -176,6 +176,9 @@ function booking_assign(int $bookingId, int $offerId, string $acceptedBy): array
     }
     promo_reprice($bookingId);
     nf_after_assign($bookingId);
+    if (!$future) {
+        auto_msg_on_the_way($bookingId); // "I'm coming" in the customer's language
+    }
     if ($future) {
         $when = schedule_label($b['scheduled_at']);
         notify('technician', (int)$o['technician_id'], 'Scheduled order confirm! ' . money($price), $when . ' · Order #' . $bookingId . '. You will be reminded before the time.', 'technician/index.php', 'booking');

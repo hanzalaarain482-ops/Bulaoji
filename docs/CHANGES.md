@@ -1,3 +1,13 @@
+# App Features, auto messages, time-of-day pricing
+
+1. **Admin > App Features** (big colourful block at the top of the sidebar): every feature of the app as a colourful card
+   with an on/off switch, category tabs and search. Each card opens its own page with the feature's settings and the
+   API keys it uses (saved in the same place as App Settings > Integrations). New Features from nf_list() show up automatically.
+2. **Auto message:** when a technician gets an order (offer accepted, or a scheduled order starts) the customer gets
+   "I'm coming" in chat, in Urdu for customers using the app in Urdu, otherwise English. Texts editable, on by default.
+3. **Time-of-day pricing** (off by default): morning, office hours, afternoon, evening rush and late night, each with its
+   own times and a + / - percent or fixed Rs change. While its Late night slot is on, the night part of surge is skipped.
+
 # BulaoJi v3: kya naya hai
 
 1. **Online payment + wallet:** JazzCash, Easypaisa, Safepay (sandbox/live switch). Customer wallet (top-up, order payment,

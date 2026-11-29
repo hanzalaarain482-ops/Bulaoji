@@ -23,6 +23,9 @@ function surge_now(float $lat, float $lng): array
     $start = (int)setting('surge_night_start', 23);
     $end = (int)setting('surge_night_end', 6);
     $night = $start > $end ? ($h >= $start || $h < $end) : ($h >= $start && $h < $end);
+    if ($night && function_exists('tod_on') && tod_on() && setting('tod_night_on', '1') === '1') {
+        $night = false; // Time-of-day pricing has its own "Late night" price: do not charge night twice
+    }
     if ($night && (float)setting('surge_night_multiplier', 1.2) > 1) {
         $m = max($m, (float)setting('surge_night_multiplier', 1.2));
         $reasons[] = 'Night';
@@ -309,6 +312,7 @@ function schedule_run(): void
             continue; // finishing another job; try again on the next run
         }
         q("UPDATE bookings SET status = 'accepted', accepted_at = NOW() WHERE id = ? AND status = 'booked'", [$b['id']]);
+        auto_msg_on_the_way((int)$b['id']);
         notify('technician', (int)$b['technician_id'], 'Time for the scheduled order', 'Order #' . $b['id'] . ' (' . date('h:i A', strtotime($b['scheduled_at'])) . '). Leave for the customer now.', 'technician/job.php?id=' . $b['id'], 'booking');
         notify('customer', (int)$b['customer_id'], 'Technician is on the way', 'Your scheduled order #' . $b['id'] . ' has started. See live location.', 'customer/ride.php?id=' . $b['id'], 'booking');
     }

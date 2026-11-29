@@ -62,7 +62,7 @@ admin_header('Dashboard', 'dashboard');
 </div>
 <?php $nfOn = array_filter(array_keys(nf_list()), 'feature_on'); $nfB = nf_badges(); $nfL = nf_list(); ?>
 <div class="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-  <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-extrabold text-ink"><i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> New Features: <?= count($nfOn) ?>/<?= count($nfL) ?> live</p><a href="<?= e(url('admin/features.php')) ?>" class="btn btn-light !py-1.5 text-sm">Turn on/off</a></div>
+  <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-extrabold text-ink"><i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> New Features: <?= count($nfOn) ?>/<?= count($nfL) ?> live</p><a href="<?= e(url('admin/app-features.php')) ?>" class="btn btn-light !py-1.5 text-sm">Turn on/off</a></div>
   <div class="mt-3 flex flex-wrap gap-2">
     <?php foreach ($nfL as $k => $f): if (!feature_on($k)) continue; ?><a href="<?= e(url($f['page'])) ?>" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200"><i class="fa-<?= !empty($f['brand']) ? 'brands' : 'solid' ?> <?= $f['icon'] ?>"></i><?= e($f['title']) ?><?php if (!empty($nfB[$k])): ?><span class="rounded-full bg-rose-500 px-1.5 text-white"><?= (int)$nfB[$k] ?></span><?php endif; ?></a><?php endforeach; ?>
     <?php if (!$nfOn): ?><p class="text-sm text-slate-500">No new feature is ON yet. Turn on whatever you want with "Turn on/off".</p><?php endif; ?>
