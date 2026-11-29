@@ -57,18 +57,18 @@ $fieldDefault = static fn(string $k, array $row) => setting($k, $row[2] ?? '');
   <span class="text-slate-400"><?= e($f['title']) ?></span>
 </nav>
 
-<section class="bjf-hero mb-6">
-  <div class="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center">
+<section class="bjf-hero mb-5">
+  <div class="relative z-10 flex items-center gap-4">
     <span class="bjf-icon flex-none"><i class="fa-<?= $f['brand'] ? 'brands' : 'solid' ?> <?= e($f['icon']) ?>"></i></span>
     <div class="min-w-0 flex-1">
-      <p class="text-xs font-bold uppercase tracking-widest text-white/70"><?= e($f['cat']) ?></p>
-      <h2 class="text-2xl font-extrabold sm:text-3xl"><?= e($f['title']) ?></h2>
-      <p class="mt-1 max-w-3xl text-white/90"><?= e($f['desc']) ?></p>
+      
+      <h2 class="text-lg font-extrabold sm:text-xl"><?= e($f['title']) ?></h2>
+      <p class="mt-0.5 max-w-3xl text-sm text-white/90"><?= e($f['desc']) ?></p>
       <p class="mt-2 flex flex-wrap gap-1"><span class="bjf-chip"><i class="fa-solid fa-user-group"></i><?= e($f['who']) ?></span><span class="bjf-chip <?= $isOn ? 'is-on' : '' ?>"><?= $isOn ? '● ON (live)' : 'OFF' ?></span></p>
     </div>
-    <form method="post" class="flex items-center gap-3"><?= csrf_field() ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="on" value="<?= $isOn ? '0' : '1' ?>">
-      <span class="text-sm font-extrabold"><?= $isOn ? 'ON' : 'OFF' ?></span>
-      <button class="bjf-switch lg on-dark <?= $isOn ? 'is-on' : '' ?>" role="switch" aria-checked="<?= $isOn ? 'true' : 'false' ?>" aria-label="<?= e(($isOn ? 'Turn off ' : 'Turn on ') . $f['title']) ?>"></button>
+    <form method="post" class="flex flex-none items-center gap-2"><?= csrf_field() ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="on" value="<?= $isOn ? '0' : '1' ?>">
+      <span class="hidden text-sm font-extrabold sm:inline"><?= $isOn ? 'ON' : 'OFF' ?></span>
+      <button class="bjf-switch on-dark <?= $isOn ? 'is-on' : '' ?>" role="switch" aria-checked="<?= $isOn ? 'true' : 'false' ?>" aria-label="<?= e(($isOn ? 'Turn off ' : 'Turn on ') . $f['title']) ?>"></button>
     </form>
   </div>
 </section>
