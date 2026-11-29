@@ -33,6 +33,9 @@ function integration_keys(): array
         'wa_cloud_phone_id' => ['WhatsApp phone number ID', 'WhatsApp Cloud API (Meta)', false, ''],
         'wa_cloud_template' => ['OTP template name (authentication template)', 'WhatsApp Cloud API (Meta)', false, 'Template mein code ke liye {{1}} ho'],
         'wa_cloud_lang' => ['Template language code (e.g. en, en_US, ur)', 'WhatsApp Cloud API (Meta)', false, ''],
+        'wa_updates_template' => ['Order updates template name (optional, {{1}} = message)', 'WhatsApp Cloud API (Meta)', false, '24 ghante ke baad message bhejne ke liye Meta ka approved template. Khaali = seedha text'],
+        'wa_verify_token' => ['Webhook verify token (aap khud koi bhi lafz rakhein)', 'WhatsApp Cloud API (Meta)', true, 'Meta > WhatsApp > Configuration > Webhook URL: ' . url('api/whatsapp.php')],
+        'wa_app_secret' => ['Meta App secret (webhook signature check)', 'WhatsApp Cloud API (Meta)', true, 'App settings > Basic > App secret. Is se jaali messages rok diye jate hain'],
         'sms_http_url' => ['Local SMS API URL ({phone} aur {message} lagayein)', 'Local SMS gateway (Pakistan)', true, 'Masalan: https://api.provider.pk/send?key=XXX&to={phone}&msg={message}'],
         // ---- push
         'fcm_api_key' => ['Firebase Web API key', 'Firebase push', false, 'Firebase console > Project settings > Web app config'],

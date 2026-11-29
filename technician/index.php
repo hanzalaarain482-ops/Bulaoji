@@ -21,11 +21,19 @@ if ($t['status'] !== 'approved') {
       <p class="mt-2 text-sm text-slate-500"><?= $rejected || $t['status'] === 'suspended' ? e($t['admin_note'] ?: 'Documents dobara upload karein ya support se rabta karein.') : 'Hamari team 24 ghante mein aap ke documents verify karegi. Approve hote hi aap ko email aur notification milegi.' ?></p>
       <a href="<?= e(url('technician/documents.php')) ?>" class="btn btn-primary mt-6 w-full"><i class="fa-solid fa-id-card"></i> Documents dekhein / upload karein</a>
     </div>
+    <?php if (feature_on('training') && !$rejected): $tp = training_passed($me['id']); ?>
+    <a href="<?= e(url('technician/training.php')) ?>" class="card mt-4 flex items-center gap-4 p-5 <?= $tp ? 'ring-2 ring-emerald-300' : 'ring-2 ring-amber-300' ?>">
+      <span class="grid h-12 w-12 place-items-center rounded-2xl <?= $tp ? 'bg-emerald-500 text-white' : 'bg-amber-400 text-ink' ?> text-xl"><i class="fa-solid fa-graduation-cap"></i></span>
+      <span class="flex-1"><span class="block font-extrabold text-ink"><?= $tp ? 'Training test pass ✅' : 'Training videos + test (lazmi)' ?></span><span class="block text-xs text-slate-500"><?= $tp ? 'Ab admin verification ka intezar.' : 'Verify hone se pehle videos dekhein aur chhota sa test pass karein.' ?></span></span>
+      <i class="fa-solid fa-chevron-right text-slate-300"></i>
+    </a>
+    <?php endif; ?>
     <div class="card mt-4 p-5">
       <h3 class="font-extrabold text-ink">Steps</h3>
       <ol class="mt-3 space-y-3 text-sm">
         <li class="flex items-center gap-3"><i class="fa-solid fa-circle-check text-emerald-500"></i> Account ban gaya</li>
         <li class="flex items-center gap-3"><i class="fa-solid <?= $docs ? 'fa-circle-check text-emerald-500' : 'fa-circle text-slate-300' ?>"></i> Documents upload (<?= count($docs) ?>)</li>
+        <?php if (feature_on('training')): ?><li class="flex items-center gap-3"><i class="fa-solid <?= training_passed($me['id']) ? 'fa-circle-check text-emerald-500' : 'fa-circle text-slate-300' ?>"></i> Training test pass</li><?php endif; ?>
         <li class="flex items-center gap-3"><i class="fa-solid <?= $rejected ? 'fa-circle-xmark text-rose-500' : 'fa-spinner fa-spin text-amber-500' ?>"></i> Admin verification</li>
         <li class="flex items-center gap-3"><i class="fa-solid fa-circle text-slate-300"></i> Online ho kar kaam shuru</li>
       </ol>
@@ -84,6 +92,16 @@ app_header('Home', ['map' => true]);
   <div class="card p-3 text-center"><p class="text-[10px] font-bold uppercase text-slate-400">Fee baqi</p><p class="text-xl font-extrabold text-ink"><?= money($balance) ?></p></div>
 </div>
 
+<?php if (feature_on('earnings')): $tg = tech_target($t); $pc = $tg ? min(100, round($today['earned'] / $tg * 100)) : 0; ?>
+<a href="<?= e(url('technician/earnings.php')) ?>" class="card mt-3 block p-4">
+  <div class="flex items-center justify-between text-sm"><span class="font-extrabold text-ink"><i class="fa-solid fa-bullseye text-rose-500"></i> Aaj ka target</span><span class="font-bold text-slate-600"><?= money($today['earned']) ?> / <?= money($tg) ?></span></div>
+  <div class="mt-2 h-3 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full <?= $pc >= 100 ? 'bg-emerald-500' : 'bg-brand-400' ?>" style="width: <?= $pc ?>%"></div></div>
+  <p class="mt-1 text-xs font-bold <?= $pc >= 100 ? 'text-emerald-600' : 'text-slate-500' ?>"><?= $pc >= 100 ? 'Mubarak! Target poora 🎉' : money(max(0, $tg - $today['earned'])) . ' aur' ?></p>
+</a>
+<?php endif; ?>
+<?php if ($nfLinks = nf_app_links('technician')): ?>
+<div class="mt-3 grid grid-cols-<?= max(2, min(3, count($nfLinks))) ?> gap-2"><?php foreach ($nfLinks as [$ic, $lb, $hr]): ?><a href="<?= e(url($hr)) ?>" class="flex flex-col items-center gap-1.5 rounded-2xl bg-white p-3 text-center shadow-sm ring-1 ring-slate-100"><i class="fa-solid <?= $ic ?> text-lg text-ink"></i><span class="text-[11px] font-bold text-slate-700"><?= e($lb) ?></span></a><?php endforeach; ?></div>
+<?php endif; ?>
 <div id="map" class="mt-3 h-40 overflow-hidden rounded-3xl"></div>
 
 <div class="mt-5 flex items-center justify-between"><h2 class="text-lg font-extrabold text-ink">Qareeb ki requests</h2><span id="feedInfo" class="text-xs font-bold text-slate-400"></span></div>
@@ -149,12 +167,14 @@ function closeOffer() { var m = document.getElementById('offerModal'); m.classLi
   };
 
   function card(r) {
-    var o = r.offer, h = '<div class="card overflow-hidden bj-in">';
+    var o = r.offer, h = '<div class="card overflow-hidden bj-in' + (r.emergency ? ' ring-2 ring-rose-500' : (r.fav ? ' ring-2 ring-rose-300' : '')) + '">';
+    if (r.emergency) h += '<div class="bg-rose-600 px-4 py-1.5 text-xs font-extrabold text-white">🚨 EMERGENCY: ' + r.emergency + ' minute mein pohanchna hai</div>';
+    if (r.fav) h += '<div class="bg-rose-50 px-4 py-1.5 text-xs font-extrabold text-rose-700">❤️ Aap ke favourite customer ne aap ko bulaya hai</div>';
     if (r.photo) h += '<img src="' + BJ.esc(r.photo) + '" alt="" class="h-32 w-full object-cover">';
     h += '<div class="p-4">';
     if (r.scheduled || r.surge || r.service) h += '<div class="mb-2 flex flex-wrap gap-1">' + (r.scheduled ? '<span class="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-extrabold text-sky-800"><i class="fa-regular fa-calendar"></i> ' + BJ.esc(r.scheduled) + '</span>' : '') + (r.surge ? '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800">⚡ ' + BJ.esc(r.surge) + '</span>' : '') + (r.service ? '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-600">' + BJ.esc(r.service) + '</span>' : '') + '</div>';
     h += '<div class="flex items-start gap-3"><div class="flex-1"><p class="font-extrabold text-ink">' + BJ.esc(r.customer) + ' <span class="text-xs font-semibold text-slate-400">· ' + BJ.esc(r.ago) + '</span></p>'
-      + '<p class="mt-1 text-sm text-slate-600">' + BJ.esc(r.problem) + '</p><p class="mt-1 text-xs text-slate-500"><i class="fa-solid fa-location-dot text-rose-500"></i> ' + BJ.esc(r.address) + '</p></div>'
+      + '<p class="mt-1 text-sm text-slate-600">' + BJ.esc(r.problem) + '</p>' + (r.voice ? '<audio controls preload="none" src="' + BJ.esc(r.voice) + '" class="mt-2 h-9 w-full"></audio>' : '') + '<p class="mt-1 text-xs text-slate-500"><i class="fa-solid fa-location-dot text-rose-500"></i> ' + BJ.esc(r.address) + '</p></div>'
       + '<div class="text-right"><p class="text-2xl font-extrabold text-ink">' + BJ.money(r.price) + '</p><p class="text-xs font-bold text-slate-500">' + r.km + ' km · ' + r.eta + ' min</p></div></div>';
     if (o && o.last_by === 'technician') {
       h += '<div class="mt-3 rounded-2xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800"><i class="fa-solid fa-hourglass-half"></i> Aap ka offer ' + BJ.money(o.price) + ' bheja gaya. Customer ke jawab ka intezar…</div>';

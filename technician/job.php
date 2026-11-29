@@ -25,7 +25,10 @@ $dest = $b['customer_lat'] . ',' . $b['customer_lng'];
     <div class="text-right"><p class="text-xs font-bold uppercase text-slate-400">Tay shuda</p><p class="text-2xl font-extrabold text-ink"><?= money($b['final_price']) ?></p></div>
   </div>
   <div class="mt-4 rounded-2xl bg-slate-50 p-4 text-sm">
+    <?php if ((int)$b['is_emergency'] === 1): ?><p class="mb-2 rounded-xl bg-rose-600 px-3 py-2 text-xs font-extrabold text-white">🚨 EMERGENCY: <?= (int)setting('nf_emergency_minutes', 30) ?> minute mein pohanchein (+<?= money($b['emergency_fee']) ?> shamil)</p><?php endif; ?>
+    <?php if ((int)$b['preferred_technician_id'] === (int)$me['id']): ?><p class="mb-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-700">❤️ Is customer ne aap ko favourite se bulaya hai</p><?php endif; ?>
     <p class="font-semibold text-slate-700"><?= nl2br(e($b['problem_details'])) ?></p>
+    <?php if ($b['voice_path']): ?><p class="mt-2 text-xs font-bold text-slate-500">🎤 Customer ka voice note</p><audio controls preload="none" src="<?= e(upload_url($b['voice_path'])) ?>" class="mt-1 h-10 w-full"></audio><?php endif; ?>
     <p class="mt-2 text-slate-500"><i class="fa-solid fa-location-dot text-rose-500"></i> <?= e($b['customer_address']) ?></p>
     <?php if ($b['customer_image_path']): ?><img src="<?= e(upload_url($b['customer_image_path'])) ?>" alt="Problem photo" class="mt-3 max-h-40 rounded-xl"><?php endif; ?>
   </div>
@@ -64,6 +67,10 @@ $dest = $b['customer_lat'] . ',' . $b['customer_lng'];
     if (s.discount > 0) parts.push('Promo ' + BJ.money(s.discount));
     if (s.wallet_used > 0) parts.push('Wallet ' + BJ.money(s.wallet_used));
     if (s.online_paid > 0) parts.push('Online ' + BJ.money(s.online_paid));
+    if (s.company || s.paylater) {
+      el.innerHTML = '<i class="fa-solid fa-circle-check"></i> Cash na lein: ' + (s.company ? BJ.esc(s.company) + ' (company account)' : 'customer qiston mein ada karega') + '. Kaam mukammal hote hi poori raqam aap ke wallet mein.';
+      return;
+    }
     el.innerHTML = '<i class="fa-solid fa-money-bill-wave"></i> Customer se cash lein: <span class="text-lg">' + BJ.money(s.cash_due) + '</span>'
       + (parts.length ? '<br><span class="text-xs font-semibold">BulaoJi aap ke wallet mein dega: ' + parts.join(' + ') + '</span>' : '');
   }

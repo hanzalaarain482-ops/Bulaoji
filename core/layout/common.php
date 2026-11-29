@@ -192,6 +192,7 @@ function public_footer(): void
   </div>
   <div class="border-t border-white/10 py-5 text-center text-xs text-slate-500">&copy; <?= date('Y') ?> <?= e(setting('site_name', 'BulaoJi')) ?>. All rights reserved.</div>
 </footer>
+<?php if (feature_on('whatsapp') && setting('contact_whatsapp')): ?><a href="<?= e(wa_booking_link()) ?>" target="_blank" rel="noopener" class="fixed bottom-5 right-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-emerald-500 text-3xl text-white shadow-xl" aria-label="WhatsApp par booking"><i class="fa-brands fa-whatsapp"></i></a><?php endif; ?>
 <?php bj_js_config(); ?>
 </body>
 </html>
@@ -299,6 +300,7 @@ function admin_header(string $title, string $active = '', array $opt = []): void
             'live' => ['fa-map-location-dot', 'Live map', 'admin/live-map.php', 0],
             'bookings' => ['fa-list-check', 'Orders', 'admin/bookings.php', 0],
         ],
+        'New Features' => nf_sidebar_items(),
         'People' => [
             'technicians' => ['fa-screwdriver-wrench', 'Technicians', 'admin/technicians.php', $pendingTechs],
             'customers' => ['fa-users', 'Customers', 'admin/customers.php', 0],
@@ -337,9 +339,9 @@ function admin_header(string $title, string $active = '', array $opt = []): void
       <?php foreach ($groups as $group => $items): ?>
         <div>
           <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500"><?= e($group) ?></p>
-          <?php foreach ($items as $key => [$icon, $label, $href, $badge]): ?>
-            <a href="<?= e(url($href)) ?>" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold <?= $active === $key ? 'bg-brand-400 text-ink' : 'hover:bg-white/10 hover:text-white' ?>">
-              <i class="fa-solid <?= $icon ?> w-5 text-center"></i><span class="flex-1"><?= e($label) ?></span>
+          <?php foreach ($items as $key => $it): [$icon, $label, $href, $badge] = $it; $off = !empty($it[4]); ?>
+            <a href="<?= e(url($href)) ?>" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold <?= $active === $key ? 'bg-brand-400 text-ink' : 'hover:bg-white/10 hover:text-white' ?> <?= $off && $active !== $key ? 'opacity-50' : '' ?>">
+              <i class="<?= strpos($icon, 'fa-brands') === 0 ? $icon : 'fa-solid ' . $icon ?> w-5 text-center"></i><span class="flex-1"><?= e($label) ?></span><?php if ($off): ?><span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">off</span><?php endif; ?>
               <?php if ($badge > 0): ?><span class="rounded-full bg-rose-500 px-2 text-[11px] font-bold text-white"><?= $badge ?></span><?php endif; ?>
             </a>
           <?php endforeach; ?>

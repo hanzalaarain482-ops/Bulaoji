@@ -106,6 +106,7 @@ if (is_post()) {
     redirect('admin/settings.php');
 }
 admin_header('Settings', 'settings');
+echo nf_admin_bar('urdu');
 ?>
 <form method="post">
 <?= csrf_field() ?>

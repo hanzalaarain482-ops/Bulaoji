@@ -7,6 +7,10 @@ if ($open = customer_open_booking($me['id'])) {
 }
 $cats = q("SELECT * FROM categories WHERE status = 'active' ORDER BY sort_order, name")->fetchAll();
 $catId = input_int('cat');
+$fav = feature_on('favourite') && input_int('fav') ? q_one('SELECT t.id, t.name, t.category_id FROM nf_favourites f JOIN technicians t ON t.id = f.technician_id WHERE f.customer_id = ? AND t.id = ?', [$me['id'], input_int('fav')]) : null;
+if ($fav && !$catId) {
+    $catId = (int)$fav['category_id'];
+}
 $cat = null;
 foreach ($cats as $c) {
     if ((int)$c['id'] === $catId) {
@@ -50,6 +54,8 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
     <a href="?" class="text-sm font-bold text-slate-500">Change</a>
   </div>
   <input type="hidden" name="category_id" value="<?= (int)$cat['id'] ?>">
+  <?php if ($fav): ?><input type="hidden" name="fav" value="<?= (int)$fav['id'] ?>"><div class="mt-4 rounded-2xl bg-rose-50 p-3 text-sm font-bold text-rose-700 ring-1 ring-rose-200">❤️ Request pehle <span class="bj-notr"><?= e($fav['name']) ?></span> ko jayegi (aap ka favourite). Woh na aaye to baqi technicians ko.</div><?php endif; ?>
+  <?php if (($amc = feature_on('amc') ? amc_active_for($me['id'], (int)$cat['id']) : null)): ?><div class="mt-4 rounded-2xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800 ring-1 ring-emerald-200"><i class="fa-solid fa-file-contract"></i> <?= e($amc['name']) ?>: is order par <?= e((float)$amc['discount_percent']) ?>% discount khud lagega (<?= (int)$amc['visits_total'] - (int)$amc['visits_used'] ?> visits baqi). Promo code na lagayein.</div><?php endif; ?>
   <input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng">
 
   <label class="label mt-5" for="address">Location</label>
@@ -63,6 +69,13 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
     <?php foreach ($chips as $ch): ?><button type="button" class="chip flex-none rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600"><?= e($ch) ?></button><?php endforeach; ?>
   </div>
   <textarea id="problem" name="problem" rows="2" class="field" maxlength="1000" placeholder="Masalan: aage wala tyre puncture hai, spare nahi hai"></textarea>
+  <?php if (feature_on('voice')): ?>
+  <div id="voiceBox" class="mt-3 flex items-center gap-3 rounded-2xl bg-brand-50 p-3 ring-1 ring-brand-200">
+    <button type="button" id="micBtn" class="grid h-12 w-12 flex-none place-items-center rounded-full bg-ink text-lg text-white shadow active:scale-95" aria-label="Bol kar batayein"><i class="fa-solid fa-microphone"></i></button>
+    <div class="min-w-0 flex-1"><p id="micLabel" class="text-sm font-extrabold text-ink">Likhna mushkil? Bol kar batayein</p><p id="micHint" class="text-xs font-semibold text-slate-500">Mic dabayein, bolein, phir dobara dabayein (max <?= (int)setting('nf_voice_max_sec', 60) ?> sec)</p><audio id="micPlay" controls class="mt-2 hidden h-9 w-full"></audio></div>
+    <button type="button" id="micDel" class="hidden h-9 w-9 flex-none place-items-center rounded-full bg-white text-rose-600" aria-label="Voice hatayein"><i class="fa-solid fa-trash"></i></button>
+  </div>
+  <?php endif; ?>
   <label class="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-slate-300 px-4 py-3 text-sm font-semibold text-slate-500">
     <i class="fa-solid fa-camera text-ink"></i><span id="photoName">Photo lagayein (optional)</span>
     <input type="file" name="photo" accept="image/*" capture="environment" class="hidden" onchange="document.getElementById('photoName').textContent=this.files[0]?this.files[0].name:'Photo lagayein (optional)'">
@@ -77,6 +90,12 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
   <div id="schedBox" class="mt-2 hidden"><input type="datetime-local" name="scheduled_at" id="scheduled_at" class="field" min="<?= e($minDt) ?>" max="<?= e($maxDt) ?>" value="<?= e(date('Y-m-d\TH:00', strtotime('tomorrow 10:00'))) ?>"><p class="mt-1 text-xs text-slate-500">Masalan "kal subah 10 baje". Technician pehle se confirm ho jayega aur waqt par aayega.</p></div>
   <?php endif; ?>
 
+  <?php if (feature_on('emergency')): ?>
+  <label id="emBox" class="mt-5 flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-rose-200 bg-rose-50 p-3">
+    <input type="checkbox" name="emergency" value="1" id="emergency" class="h-5 w-5 accent-rose-600">
+    <span class="flex-1"><span class="block text-sm font-extrabold text-rose-700">🚨 Emergency: <?= (int)setting('nf_emergency_minutes', 30) ?> minute mein technician</span><span class="block text-xs font-semibold text-rose-600">+<?= money(setting('nf_emergency_fee', 300)) ?> extra charge · sab qareeb ke technicians ko foran</span></span>
+  </label>
+  <?php endif; ?>
   <div class="mt-6 rounded-3xl bg-slate-50 p-4 ring-1 ring-slate-100">
     <div class="flex items-center justify-between">
       <p class="label !mb-0">Aap ki qeemat</p>
@@ -137,11 +156,43 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
   function updateHint() {
     if (!est) return;
     var p = Number(priceEl.value) || 0;
+    var em = document.getElementById('emergency');
     hint.textContent = p < est.min_allowed ? 'Kam se kam ' + BJ.money(est.min_allowed) + ' rakhein'
-      : 'Suggested: ' + BJ.money(est.suggested) + ' (Rs ' + est.base_fare + ' + Rs ' + est.per_km + '/km) · Zyada qeemat = jaldi technician';
+      : 'Suggested: ' + BJ.money(est.suggested) + ' (Rs ' + est.base_fare + ' + Rs ' + est.per_km + '/km' + (est.city ? ', ' + est.city : '') + ') · Zyada qeemat = jaldi technician' + (em && em.checked ? ' · +' + BJ.money(est.emergency_fee) + ' emergency' : '');
     hint.className = 'mt-2 text-center text-xs font-semibold ' + (p < est.min_allowed ? 'text-rose-600' : 'text-slate-500');
   }
   map.on('moveend', onMove);
+  var emEl = document.getElementById('emergency');
+  if (emEl) emEl.onchange = function () { updateHint(); var l = document.querySelector('input[name=when][value=later]'); if (l) { l.disabled = emEl.checked; if (emEl.checked) document.querySelector('input[name=when][value=now]').click(); } };
+  var voiceBlob = null;
+  (function () {
+    var btn = document.getElementById('micBtn'); if (!btn) return;
+    var rec = null, chunks = [], timer = null, secs = 0, MAX = <?= (int)setting('nf_voice_max_sec', 60) ?>;
+    var label = document.getElementById('micLabel'), hint2 = document.getElementById('micHint'), play = document.getElementById('micPlay'), del = document.getElementById('micDel');
+    if (!navigator.mediaDevices || !window.MediaRecorder) { document.getElementById('voiceBox').classList.add('hidden'); return; }
+    function stop() { if (rec && rec.state === 'recording') rec.stop(); clearInterval(timer); }
+    btn.onclick = function () {
+      if (rec && rec.state === 'recording') { stop(); return; }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        chunks = []; secs = 0;
+        var type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].filter(function (t) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0];
+        rec = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          voiceBlob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+          play.src = URL.createObjectURL(voiceBlob); play.classList.remove('hidden'); del.classList.remove('hidden'); del.classList.add('grid');
+          btn.className = 'grid h-12 w-12 flex-none place-items-center rounded-full bg-emerald-600 text-lg text-white shadow active:scale-95'; btn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+          label.textContent = '✓ Voice note tayyar (' + secs + ' sec)'; hint2.textContent = 'Dobara record karne ke liye mic dabayein';
+        };
+        rec.start();
+        btn.className = 'grid h-12 w-12 flex-none place-items-center rounded-full bg-rose-600 text-lg text-white shadow animate-pulse'; btn.innerHTML = '<i class="fa-solid fa-stop"></i>';
+        label.textContent = 'Bolein… 0 sec'; hint2.textContent = 'Khatam ho to stop dabayein';
+        timer = setInterval(function () { secs++; label.textContent = 'Bolein… ' + secs + ' sec'; if (secs >= MAX) stop(); }, 1000);
+      }).catch(function () { BJ.toast('Mic ki ijazat dein (phone settings > app > microphone).', 'error'); });
+    };
+    del.onclick = function () { voiceBlob = null; play.classList.add('hidden'); play.removeAttribute('src'); del.classList.add('hidden'); del.classList.remove('grid'); label.textContent = 'Likhna mushkil? Bol kar batayein'; hint2.textContent = 'Mic dabayein, bolein, phir dobara dabayein'; };
+  })();
   var promoOk = null;
   document.getElementById('promoBtn').onclick = function () {
     var code = document.getElementById('promo').value.trim(), info = document.getElementById('promoInfo');
@@ -166,6 +217,7 @@ app_header($cat['name'], ['map' => true, 'bare' => true, 'no_topbar' => true]);
     if (est && Number(priceEl.value) < est.min_allowed) { BJ.toast('Kam se kam ' + BJ.money(est.min_allowed) + ' rakhein.', 'error'); return; }
     var btn = document.getElementById('submitBtn'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Bhej rahe hain…';
     var fd = new FormData(this); fd.append('action', 'create');
+    if (voiceBlob) fd.append('voice', voiceBlob, 'voice.' + ((voiceBlob.type || '').indexOf('mp4') > -1 ? 'm4a' : ((voiceBlob.type || '').indexOf('ogg') > -1 ? 'ogg' : 'webm')));
     var later = document.querySelector('input[name=when]:checked');
     if (later && later.value === 'later' && !document.getElementById('scheduled_at').value) { BJ.toast('Date aur waqt chunein.', 'error'); btn.disabled = false; btn.innerHTML = 'Technician dhoondein <i class="fa-solid fa-magnifying-glass"></i>'; return; }
     BJ.api('api/customer.php', fd).then(function (r) {

@@ -24,6 +24,7 @@ try {
             } else {
                 q('UPDATE technicians SET is_online = ?, last_seen_at = NOW() WHERE id = ?', [$on ? 1 : 0, $me['id']]);
             }
+            attendance_ping((int)$me['id'], $on);
             json_out(['ok' => true, 'online' => $on]);
 
         case 'feed':
@@ -37,18 +38,20 @@ try {
             $testing = bj_testing_mode();
             $radius = (float)setting('search_radius_km', 15);
             $delay = level_delay_seconds($tech['level'] ?? 'bronze');
+            $favWait = max(0, (int)setting('nf_fav_wait_sec', 60));
             $rows = q("SELECT b.id, b.problem_details, b.customer_address, b.customer_lat, b.customer_lng, b.customer_price, b.created_at, b.customer_image_path,
-                              b.scheduled_at, b.surge_reason, c.name AS category_name,
+                              b.scheduled_at, b.surge_reason, b.is_emergency, b.emergency_fee, b.voice_path, b.preferred_technician_id, c.name AS category_name,
                               u.name AS customer_name, o.id AS offer_id, o.tech_price, o.customer_counter, o.last_by, o.status AS offer_status
                        FROM bookings b
                        JOIN users u ON u.id = b.customer_id
                        LEFT JOIN categories c ON c.id = b.category_id
                        LEFT JOIN booking_offers o ON o.booking_id = b.id AND o.technician_id = :tid
                        WHERE b.status = 'searching' AND (:testing = 1 OR b.category_id = :cat)
-                         AND (o.id IS NOT NULL OR b.created_at <= NOW() - INTERVAL $delay SECOND)
+                         AND (o.id IS NOT NULL OR b.is_emergency = 1 OR b.preferred_technician_id = :tid3 OR b.created_at <= NOW() - INTERVAL $delay SECOND)
+                         AND (b.preferred_technician_id IS NULL OR b.preferred_technician_id = :tid4 OR b.created_at <= NOW() - INTERVAL $favWait SECOND)
                          AND NOT EXISTS (SELECT 1 FROM booking_declines d WHERE d.booking_id = b.id AND d.technician_id = :tid2)
                          AND (o.id IS NULL OR o.status IN ('pending','countered'))
-                       ORDER BY b.id DESC LIMIT 40", ['tid' => $me['id'], 'tid2' => $me['id'], 'cat' => $tech['category_id'], 'testing' => $testing ? 1 : 0])->fetchAll();
+                       ORDER BY b.id DESC LIMIT 40", ['tid' => $me['id'], 'tid2' => $me['id'], 'tid3' => $me['id'], 'tid4' => $me['id'], 'cat' => $tech['category_id'], 'testing' => $testing ? 1 : 0])->fetchAll();
             $out = [];
             foreach ($rows as $r) {
                 $km = distance_km((float)$tech['current_lat'], (float)$tech['current_lng'], (float)$r['customer_lat'], (float)$r['customer_lng']);
@@ -62,10 +65,13 @@ try {
                     'service' => $testing ? $r['category_name'] : null,
                     'scheduled' => $r['scheduled_at'] ? schedule_label($r['scheduled_at']) : null,
                     'surge' => $r['surge_reason'],
+                    'emergency' => (int)$r['is_emergency'] === 1 ? (int)setting('nf_emergency_minutes', 30) : 0,
+                    'voice' => $r['voice_path'] ? upload_url($r['voice_path']) : null,
+                    'fav' => (int)$r['preferred_technician_id'] === (int)$me['id'],
                     'offer' => $r['offer_id'] ? ['id' => (int)$r['offer_id'], 'price' => (float)$r['tech_price'], 'counter' => $r['customer_counter'] !== null ? (float)$r['customer_counter'] : null, 'last_by' => $r['last_by']] : null,
                 ];
             }
-            usort($out, static fn($a, $b) => $a['km'] <=> $b['km']);
+            usort($out, static fn($a, $b) => [$b['fav'], $b['emergency'] > 0, $a['km']] <=> [$a['fav'], $a['emergency'] > 0, $b['km']]);
             $upcoming = array_map(static fn($u) => ['id' => (int)$u['id'], 'when' => schedule_label($u['scheduled_at']), 'customer' => $u['name'], 'address' => $u['customer_address'], 'price' => (float)$u['final_price']],
                 q("SELECT b.id, b.scheduled_at, b.customer_address, b.final_price, u.name FROM bookings b JOIN users u ON u.id = b.customer_id WHERE b.technician_id = ? AND b.status = 'booked' ORDER BY b.scheduled_at", [$me['id']])->fetchAll());
             json_out(['ok' => true, 'requests' => $out, 'online' => true, 'upcoming' => $upcoming, 'warning' => $tech['warning_note']]);

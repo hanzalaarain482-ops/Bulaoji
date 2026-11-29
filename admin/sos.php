@@ -11,6 +11,7 @@ if (is_post()) {
 $rows = q("SELECT s.*, CASE s.user_type WHEN 'technician' THEN (SELECT CONCAT(name, ' · ', phone) FROM technicians WHERE id = s.user_id) ELSE (SELECT CONCAT(name, ' · ', phone) FROM users WHERE id = s.user_id) END AS who
            FROM sos_alerts s ORDER BY s.status = 'open' DESC, s.id DESC LIMIT 100")->fetchAll();
 admin_header('SOS alerts', 'sos');
+echo nf_admin_bar('sos');
 admin_card_start('SOS alerts');
 ?>
 <?php if (!$rows): ?><p class="text-sm text-slate-400">Koi SOS nahi 🙏</p><?php endif; ?>

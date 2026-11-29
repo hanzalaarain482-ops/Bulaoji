@@ -60,6 +60,20 @@ admin_header('Dashboard', 'dashboard');
     <form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="rain"><button class="btn btn-light !py-2"><i class="fa-solid fa-cloud-rain"></i> Barish mode <?= setting('surge_rain_on', '0') === '1' ? 'OFF' : 'ON' ?> karein</button></form>
   </div>
 </div>
+<?php $nfOn = array_filter(array_keys(nf_list()), 'feature_on'); $nfB = nf_badges(); $nfL = nf_list(); ?>
+<div class="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-extrabold text-ink"><i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> New Features: <?= count($nfOn) ?>/<?= count($nfL) ?> live</p><a href="<?= e(url('admin/features.php')) ?>" class="btn btn-light !py-1.5 text-sm">On/off karein</a></div>
+  <div class="mt-3 flex flex-wrap gap-2">
+    <?php foreach ($nfL as $k => $f): if (!feature_on($k)) continue; ?><a href="<?= e(url($f['page'])) ?>" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200"><i class="fa-<?= !empty($f['brand']) ? 'brands' : 'solid' ?> <?= $f['icon'] ?>"></i><?= e($f['title']) ?><?php if (!empty($nfB[$k])): ?><span class="rounded-full bg-rose-500 px-1.5 text-white"><?= (int)$nfB[$k] ?></span><?php endif; ?></a><?php endforeach; ?>
+    <?php if (!$nfOn): ?><p class="text-sm text-slate-500">Abhi koi naya feature ON nahi. "On/off karein" se jo chahein chalu karein.</p><?php endif; ?>
+  </div>
+  <?php $alerts = array_filter([
+      'warranty' => [$nfB['warranty'] ?? 0, 'warranty claims'], 'parts' => [$nfB['parts'] ?? 0, 'parts orders'], 'fraud' => [$nfB['fraud'] ?? 0, 'fraud alerts'],
+      'whatsapp' => [$nfB['whatsapp'] ?? 0, 'WhatsApp messages'], 'amc' => [$nfB['amc'] ?? 0, 'AMC pending'], 'paylater' => [$nfB['paylater'] ?? 0, 'late qistein'],
+  ], static fn($x) => $x[0] > 0); if ($alerts): ?>
+  <div class="mt-3 grid gap-2 sm:grid-cols-3 xl:grid-cols-6"><?php foreach ($alerts as $k => [$n, $l]): ?><a href="<?= e(url($nfL[$k]['page'])) ?>" class="rounded-xl bg-rose-50 p-3 text-center ring-1 ring-rose-200"><p class="text-2xl font-extrabold text-rose-700"><?= (int)$n ?></p><p class="text-[11px] font-bold uppercase text-rose-600"><?= e($l) ?></p></a><?php endforeach; ?></div>
+  <?php endif; ?>
+</div>
 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
   <?php foreach ($kpi as [$label, $val, $icon, $link]): ?>
     <a href="<?= e(url($link)) ?>" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md"><div class="flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-wider text-slate-500"><?= e($label) ?></p><i class="fa-solid <?= $icon ?> text-slate-400"></i></div><p class="mt-2 text-3xl font-extrabold text-ink"><?= number_format($val) ?></p></a>

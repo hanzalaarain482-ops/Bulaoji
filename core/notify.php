@@ -16,6 +16,7 @@ function notify(string $userType, int $userId, string $title, string $message, ?
             $userType, $userId, mb_substr($title, 0, 190), $message, $link, $kind,
         ]);
         push_send($userType, $userId, $title, $message, $link ? url($link) : url(home_for($userType)), $kind);
+        nf_notify_hook($userType, $userId, $title, $message, $link, $kind);
     } catch (Throwable $e) {
         error_log('BulaoJi notify failed: ' . $e->getMessage());
     }

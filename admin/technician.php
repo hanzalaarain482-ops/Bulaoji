@@ -11,6 +11,10 @@ if (is_post()) {
     $note = mb_substr(input('note'), 0, 250);
     switch (input('action')) {
         case 'approve':
+            if (feature_on('training') && !training_passed($id) && input('skip_training') !== '1') {
+                flash('error', 'Is technician ne abhi training test pass nahi kiya. Pehle test pass karwayein, ya "training ke baghair" tick kar ke approve karein.');
+                redirect('admin/technician.php?id=' . $id);
+            }
             q("UPDATE technicians SET status = 'approved', verified_at = NOW(), admin_note = NULL WHERE id = ?", [$id]);
             q("UPDATE technician_documents SET status = 'approved' WHERE technician_id = ? AND status = 'pending'", [$id]);
             notify('technician', $id, 'Mubarak ho! Account verify ho gaya', 'Ab online ho kar kaam shuru karein.', 'technician/index.php', 'account');
@@ -82,6 +86,10 @@ admin_header($t['name'], 'technicians');
   <form method="post" class="mt-5 space-y-3 border-t border-slate-100 pt-4">
     <?= csrf_field() ?>
     <input class="field !py-2" name="note" placeholder="Note / wajah (reject, suspend ke liye)">
+    <?php if (feature_on('training') && $t['status'] !== 'approved'): $tr = training_row($id); ?>
+      <div class="rounded-xl p-3 text-sm font-bold <?= (int)$tr['passed'] ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800' ?>"><i class="fa-solid fa-graduation-cap"></i> Training: <?= (int)$tr['passed'] ? 'Pass (' . (int)$tr['score'] . '%)' : 'Abhi pass nahi' . ($tr['attempts'] ? ' (' . (int)$tr['score'] . '%, ' . (int)$tr['attempts'] . ' koshish)' : '') ?>
+      <?php if (!(int)$tr['passed']): ?><label class="mt-2 flex items-center gap-2 font-semibold"><input type="checkbox" name="skip_training" value="1"> Training ke baghair approve karein</label><?php endif; ?></div>
+    <?php endif; ?>
     <div class="flex flex-wrap gap-2">
       <?php if ($t['status'] !== 'approved'): ?><button name="action" value="approve" class="btn btn-green !py-2"><i class="fa-solid fa-check"></i> Approve + email</button><?php endif; ?>
       <?php if (in_array($t['status'], ['pending', 'approved'], true)): ?><button name="action" value="reject" class="btn btn-danger !py-2">Reject</button><?php endif; ?>

@@ -107,14 +107,24 @@ function booking_create(int $customerId, array $data): int
         q('INSERT INTO promo_redemptions (promo_id, customer_id, booking_id, discount) VALUES (?, ?, ?, ?)', [$promo['promo']['id'], $customerId, $id, $promo['discount']]);
         q('UPDATE promo_codes SET used_count = used_count + 1 WHERE id = ?', [$promo['promo']['id']]);
     }
+    nf_booking_created($id, $customerId, $data);
+    $nb = q_one('SELECT customer_price, is_emergency, preferred_technician_id FROM bookings WHERE id = ?', [$id]);
+    $price = (int)$nb['customer_price'];
     $cat = q_val('SELECT name FROM categories WHERE id = ?', [$data['category_id']]);
     $when = $scheduled ? ' · ' . schedule_label($scheduled) : '';
     foreach (nearby_technicians((int)$data['category_id'], (float)$data['lat'], (float)$data['lng']) as $t) {
-        // better levels hear about it first; others see it in their feed a few seconds later
-        if (level_delay_seconds($t['level'] ?? 'bronze') > 0) {
+        // the favourite technician gets it first; others see it in their feed a little later
+        if ($nb['preferred_technician_id'] && (int)$nb['preferred_technician_id'] !== (int)$t['id']) {
             continue;
         }
-        notify('technician', (int)$t['id'], ($scheduled ? 'Scheduled request: ' : 'Naya request: ') . $cat, round((float)$t['distance'], 1) . ' km door, customer offer ' . money($price) . $when, 'technician/index.php', 'request');
+        // better levels hear about it first (emergency requests go to everybody at once)
+        if (!(int)$nb['is_emergency'] && level_delay_seconds($t['level'] ?? 'bronze') > 0) {
+            continue;
+        }
+        if ((int)$t['id'] === (int)$nb['preferred_technician_id']) {
+            continue; // already told by nf_booking_created()
+        }
+        notify('technician', (int)$t['id'], ((int)$nb['is_emergency'] ? '🚨 EMERGENCY request: ' : ($scheduled ? 'Scheduled request: ' : 'Naya request: ')) . $cat, round((float)$t['distance'], 1) . ' km door, customer offer ' . money($price) . $when, 'technician/index.php', 'request');
     }
     return $id;
 }
@@ -165,6 +175,7 @@ function booking_assign(int $bookingId, int $offerId, string $acceptedBy): array
         throw $e;
     }
     promo_reprice($bookingId);
+    nf_after_assign($bookingId);
     if ($future) {
         $when = schedule_label($b['scheduled_at']);
         notify('technician', (int)$o['technician_id'], 'Scheduled order confirm! ' . money($price), $when . ' · Order #' . $bookingId . '. Waqt se pehle yaad dilaya jayega.', 'technician/index.php', 'booking');
@@ -211,6 +222,9 @@ function booking_set_status(array $b, string $status, array $me, string $reason 
         return;
     }
 
+    if ($status === 'completed') {
+        nf_before_complete($id);
+    }
     $lock = in_array($status, ['completed', 'cancelled'], true) ? ', chat_locked = 1' : '';
     $extra = $status === 'cancelled' ? ', cancelled_by = ' . db()->quote($me['type']) . ', cancel_reason = ' . db()->quote(mb_substr($reason, 0, 250)) : '';
     $st = q("UPDATE bookings SET status = ?, $stamp = NOW() $lock $extra WHERE id = ? AND status = ?", [$status, $id, $b['status']]);
@@ -226,7 +240,9 @@ function booking_set_status(array $b, string $status, array $me, string $reason 
     }
     if ($status === 'completed') {
         finance_record_commission($id);
+        $b = array_merge($b, q_one('SELECT * FROM bookings WHERE id = ?', [$id]) ?: []);
     }
+    nf_after_status($b, $status, $me);
 
     $msgs = [
         'arrived' => ['customer', 'Technician pohanch gaya', $b['tech_name'] . ' aap ki location par hai.'],
@@ -262,6 +278,16 @@ function booking_state(array $b, array $me): array
         'wallet_used' => (float)$b['wallet_used'],
         'online_paid' => (float)$b['online_paid'],
         'cash_due' => booking_cash_due($b),
+        'emergency' => (int)($b['is_emergency'] ?? 0) === 1,
+        'emergency_fee' => (float)($b['emergency_fee'] ?? 0),
+        'voice' => !empty($b['voice_path']) ? upload_url($b['voice_path']) : null,
+        'billed' => (float)($b['billed_amount'] ?? 0),
+        'billed_via' => $b['billed_via'] ?? null,
+        'paylater' => (int)($b['paylater_requested'] ?? 0),
+        'paylater_ok' => $me['type'] === 'customer' && in_array($b['status'], ['accepted', 'arrived', 'in_progress'], true) && paylater_allowed($b),
+        'company' => corporate_for((int)$b['customer_id'])['name'] ?? null,
+        'amc' => !empty($b['amc_sub_id']) ? (string)q_val('SELECT p.name FROM nf_amc_subs s JOIN nf_amc_plans p ON p.id = s.plan_id WHERE s.id = ?', [$b['amc_sub_id']]) : null,
+        'favourite' => !empty($b['preferred_technician_id']),
         'customer' => ['lat' => (float)($b['customer_live_lat'] ?: $b['customer_lat']), 'lng' => (float)($b['customer_live_lng'] ?: $b['customer_lng']), 'pickup_lat' => (float)$b['customer_lat'], 'pickup_lng' => (float)$b['customer_lng']],
         'unread_chat' => 0,
     ];

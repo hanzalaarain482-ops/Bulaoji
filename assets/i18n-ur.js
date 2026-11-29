@@ -6,6 +6,15 @@
   if (document.documentElement.lang !== 'ur') return;
 
   var D = {
+    // v4 new features
+    'Mahana packages': 'ماہانہ پیکج', 'Mere favourite': 'میرے پسندیدہ', 'Loyalty points': 'لائلٹی پوائنٹس', 'Meri qistein': 'میری قسطیں',
+    'Meri kamai': 'میری کمائی', 'Spare parts': 'اسپیئر پارٹس', 'Training': 'ٹریننگ', 'WhatsApp par booking karein': 'واٹس ایپ پر بکنگ کریں',
+    'Likhna mushkil? Bol kar batayein': 'لکھنا مشکل؟ بول کر بتائیں', 'Aaj ka target': 'آج کا ہدف', 'Mere points': 'میرے پوائنٹس',
+    'Mere orders': 'میرے آرڈرز', 'Order karein': 'آرڈر کریں', 'Dobara bulayein': 'دوبارہ بلائیں', 'Bulayein': 'بلائیں', 'Hatayein': 'ہٹائیں',
+    'Favourite': 'پسندیدہ', 'Favourite technician': 'پسندیدہ ٹیکنیشن', 'Warranty': 'وارنٹی', 'Muft re-visit maangein': 'مفت دوبارہ وزٹ مانگیں',
+    'Wallet se': 'والٹ سے', 'Cash / bank': 'کیش / بینک', 'Wallet se ada': 'والٹ سے ادا', 'Test shuru karein': 'ٹیسٹ شروع کریں',
+    'Test jama karein': 'ٹیسٹ جمع کریں', 'Video kholein': 'ویڈیو کھولیں', 'Dekh li': 'دیکھ لی', 'Pichle 7 din': 'پچھلے 7 دن',
+    'Mera rozana target (Rs)': 'میرا روزانہ ہدف (روپے)', 'Kitne': 'کتنے', 'Delivery ka pata': 'ڈیلیوری کا پتہ',
     // navigation and common
     'Home': 'ہوم', 'Orders': 'آرڈرز', 'Wallet': 'والٹ', 'Profile': 'پروفائل', 'History': 'ہسٹری', 'Login': 'لاگ ان',
     'Logout': 'لاگ آؤٹ', 'Sign up': 'سائن اپ', 'Sign up karein': 'سائن اپ کریں', 'Donate': 'عطیہ', 'About': 'ہمارے بارے میں',

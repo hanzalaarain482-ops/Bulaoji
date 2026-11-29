@@ -76,6 +76,7 @@ app_header('Profile');
   <button class="btn btn-light w-full">Update</button>
 </form>
 <div class="card mt-4 divide-y divide-slate-100">
+  <?php foreach (nf_app_links('technician') as [$ic, $lb, $hr]): ?><a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url($hr)) ?>"><i class="fa-solid <?= $ic ?> w-5 text-ink"></i><?= e($lb) ?></a><?php endforeach; ?>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('technician/plans.php')) ?>"><i class="fa-solid fa-crown w-5 text-ink"></i>Monthly plan (kam commission)</a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('lang.php?l=' . (bj_lang() === 'ur' ? 'roman' : 'ur') . '&back=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''))) ?>"><i class="fa-solid fa-language w-5 text-ink"></i>Zaban: <?= bj_lang() === 'ur' ? 'English / Roman' : 'اردو (Urdu)' ?></a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('technician/documents.php')) ?>"><i class="fa-solid fa-id-card w-5 text-ink"></i>Documents & verification</a>

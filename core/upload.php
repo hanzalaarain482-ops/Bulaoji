@@ -28,6 +28,9 @@ function save_upload(string $field, string $folder, array $allowed = BJ_IMAGE_TY
         throw new RuntimeException('File is too large. Max ' . $maxMb . ' MB.');
     }
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
+    if ($mime === 'application/octet-stream' && $allowed === BJ_AUDIO_TYPES) {
+        $mime = 'audio/webm'; // some phones record webm/opus that finfo cannot name
+    }
     if (!isset($allowed[$mime])) {
         throw new RuntimeException('This file type is not allowed. Use ' . strtoupper(implode(', ', array_unique(array_values($allowed)))) . '.');
     }

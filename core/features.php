@@ -50,7 +50,7 @@ function promo_check(string $code, int $customerId, float $price, int $categoryI
         return ['ok' => false, 'error' => 'Promo code likhein.'];
     }
     $p = q_one("SELECT * FROM promo_codes WHERE code = ? AND status = 'active'", [$code]);
-    if (!$p) {
+    if (!$p || (!empty($p['festival']) && !feature_on('festival'))) {
         return ['ok' => false, 'error' => 'Ye promo code sahi nahi.'];
     }
     if ($p['starts_at'] && strtotime($p['starts_at']) > time()) {
