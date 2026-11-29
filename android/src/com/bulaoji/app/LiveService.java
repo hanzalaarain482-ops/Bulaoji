@@ -214,19 +214,19 @@ public class LiveService extends Service implements LocationListener {
                     long id = n.optLong("id");
                     if (id > max) max = id;
                     if (show && !"call".equals(n.optString("type"))) {
-                        String link = n.isNull("link") ? "" : n.optString("link", "");
-                        Notifier.showPolled(this, "n" + id, n.optString("title"), n.optString("message"),
-                                link.isEmpty() ? null : BuildConfig.BASE_URL + link.replaceFirst("^/", ""), false);
+                        Notifier.showServer(this, id, n.optString("title"), n.optString("message"),
+                                OrderCheckJob.linkOf(n), n.optString("type"));
                     }
                 }
             }
             p.edit().putLong("since", max).apply();
+            if (!show) Notifier.markSeen(this, max); // old ones (or seen on screen) never ring later
 
             JSONObject call = r.optJSONObject("call");
             if (call != null && !MainActivity.inForeground) {
                 if (!callShown) {
-                    Notifier.showPolled(this, "call", "Incoming call", call.optString("name") + " aap ko call kar raha hai",
-                            BuildConfig.BASE_URL + "call.php?id=" + call.optLong("id"), true);
+                    Notifier.showCall(this, "Incoming call", call.optString("name") + " aap ko call kar raha hai",
+                            BuildConfig.BASE_URL + "call.php?id=" + call.optLong("id"));
                     callShown = true;
                 }
             } else if (call == null && callShown) {

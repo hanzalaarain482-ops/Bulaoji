@@ -1,0 +1,34 @@
+name: Android AAB (unsigned)
+# Builds the Play Store bundles for both apps without the signing key.
+# Download the artifact and sign it locally with the upload key (jarsigner), never in CI.
+on:
+  workflow_dispatch:
+  push:
+    branches: [android-splash-order-alerts]
+    paths: ['android/**', '.github/workflows/android-aab.yml']
+permissions:
+  contents: read
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Tools
+        run: |
+          set -e
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          T=$RUNNER_TEMP/tools; mkdir -p $T
+          cp "$ANDROID_HOME/platforms/android-36/android.jar" $T/
+          cp "$ANDROID_HOME/build-tools/36.0.0/aapt2" $T/
+          curl -sSL -o $T/bundletool.jar https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          echo "D8=$ANDROID_HOME/build-tools/36.0.0/d8" >> $GITHUB_ENV
+      - name: Build
+        run: bash android/build-aab.sh android $RUNNER_TEMP/tools $RUNNER_TEMP/out -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bulaoji-aab-unsigned
+          path: ${{ runner.temp }}/out/*.aab

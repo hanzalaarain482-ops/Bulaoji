@@ -40,6 +40,9 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private ProgressBar progress;
+    private Bridge bridge;
+    /** True while the main frame shows a BulaoJi https page (checked by the JavaScript bridge). */
+    private volatile boolean ownPage;
 
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
@@ -54,9 +57,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Notifier.ensureChannels(this);
+        OrderCheckJob.schedule(this);
+        WebView.setWebContentsDebuggingEnabled(false);
 
         FrameLayout root = new FrameLayout(this);
         web = new WebView(this);
+        web.setFilterTouchesWhenObscured(true); // no tapjacking through overlay apps
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -91,13 +97,20 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setSupportMultipleWindows(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        s.setSaveFormData(false);
+        if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(true);
         s.setUserAgentString(s.getUserAgentString() + " BulaoJiApp/" + BuildConfig.VERSION_NAME + " (" + BuildConfig.ROLE + ")");
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(web, false);
 
-        web.addJavascriptInterface(new Bridge(this), "BulaoJiApp");
+        bridge = new Bridge(this);
+        web.addJavascriptInterface(bridge, "BulaoJiApp");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
 
@@ -106,6 +119,7 @@ public class MainActivity extends Activity {
         } else if (!handleIntent(getIntent())) {
             web.loadUrl(BuildConfig.BASE_URL + BuildConfig.START_PATH);
         }
+        if (savedInstanceState == null) Splash.show(this, root);
 
         if (Build.VERSION.SDK_INT >= 33 && !Notifier.hasPermission(this)
                 && !getPreferences(MODE_PRIVATE).getBoolean("asked_notif", false)) {
@@ -117,6 +131,19 @@ public class MainActivity extends Activity {
     static boolean isOwnUrl(Uri u) {
         Uri base = Uri.parse(BuildConfig.BASE_URL);
         return u != null && "https".equals(u.getScheme()) && base.getHost().equalsIgnoreCase(u.getHost());
+    }
+
+    boolean onOwnPage() {
+        return ownPage;
+    }
+
+    /** Login, sign-up, OTP and payment screens cannot be screenshotted or recorded, and are blanked in Recents. */
+    private void protectScreen(Uri u) {
+        String p = u == null || u.getPath() == null ? "" : u.getPath().toLowerCase(java.util.Locale.ROOT);
+        boolean secret = p.matches(".*(login|register|signup|otp|password|forgot|reset|delete-account|wallet|pay|fee)[^/]*$")
+                || p.contains("/pay/");
+        if (secret) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
     }
 
     private int dp(int v) {
@@ -386,17 +413,19 @@ public class MainActivity extends Activity {
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             progress.setVisibility(View.VISIBLE);
+            ownPage = isOwnUrl(Uri.parse(url));
+            protectScreen(Uri.parse(url));
             if (enforce(view, Uri.parse(url))) {
                 view.stopLoading();
                 return;
             }
-            if (isOwnUrl(Uri.parse(url))) view.evaluateJavascript(Bridge.SHIM, null);
+            if (isOwnUrl(Uri.parse(url))) view.evaluateJavascript(bridge.shim(), null);
         }
 
         @Override
         public void onPageCommitVisible(WebView view, String url) {
             if (isOwnUrl(Uri.parse(url))) {
-                view.evaluateJavascript(Bridge.SHIM, null);
+                view.evaluateJavascript(bridge.shim(), null);
                 view.evaluateJavascript(AppPolicy.cssJs(), null);
             }
         }
@@ -404,24 +433,36 @@ public class MainActivity extends Activity {
         @Override
         public void onPageFinished(WebView view, String url) {
             progress.setVisibility(View.GONE);
+            ownPage = isOwnUrl(Uri.parse(url));
             CookieManager.getInstance().flush();
             if (isOwnUrl(Uri.parse(url))) {
-                view.evaluateJavascript(Bridge.SHIM, null);
+                view.evaluateJavascript(bridge.shim(), null);
                 view.evaluateJavascript(AppPolicy.cssJs(), null);
                 view.evaluateJavascript(Bridge.PAGE_STATE, null);
             }
         }
 
         @Override
+        public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            ownPage = isOwnUrl(Uri.parse(url));
+        }
+
+        @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame()) {
+                ownPage = false;
                 String retry = request.getUrl().toString();
                 view.loadDataWithBaseURL(null, OfflinePage.html(retry), "text/html", "utf-8", null);
             }
         }
     }
 
+    private static final java.util.Set<String> EXTERNAL_SCHEMES = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "https", "http", "tel", "mailto", "sms", "smsto", "geo", "whatsapp", "intent", "market"));
+
     private void openExternal(Uri u) {
+        String scheme = u == null || u.getScheme() == null ? "" : u.getScheme().toLowerCase(java.util.Locale.ROOT);
+        if (!EXTERNAL_SCHEMES.contains(scheme)) return; // no file:, content:, javascript: or app-internal links
         try {
             Intent i;
             if ("intent".equals(u.getScheme())) {
@@ -429,6 +470,9 @@ public class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_BROWSABLE);
                 i.setComponent(null);
                 i.setSelector(null);
+                i.setPackage(null);
+                i.removeFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
             } else {
                 i = new Intent(Intent.ACTION_VIEW, u);
             }

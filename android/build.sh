@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 ANDROID_JAR=${ANDROID_JAR:-/opt/android-sdk/platforms/android-35/android.jar}
 AAPT_JAR=${AAPT_JAR:-/opt/android-sdk/platforms/android-31/android.jar}
 BASE_URL=${BASE_URL:-https://bulaoji.hanzalaarain.online/}
-VCODE=${VCODE:-1}; VNAME=${VNAME:-1.0}
+VCODE=${VCODE:-4}; VNAME=${VNAME:-1.3}
 source <(grep -E '^(storePassword|keyAlias)=' keystore.properties)
 mkdir -p out
 build() {
@@ -24,8 +24,8 @@ public final class BuildConfig {
 }
 J
   aapt package -f -m --auto-add-overlay -M "$B/AndroidManifest.xml" -S "$B/res" -S "flavors/$flavor/res" -S res \
-       -I "$AAPT_JAR" -J "$B/gen" --custom-package com.bulaoji.app -F "$B/unsigned.apk" --min-sdk-version 24 --target-sdk-version 35
-  javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$B/classes" \
+       -I "$AAPT_JAR" -J "$B/gen" --custom-package com.bulaoji.app -F "$B/unsigned.apk" --min-sdk-version 24 --target-sdk-version 36
+  javac -nowarn --release 8 -encoding UTF-8 -classpath "$ANDROID_JAR" -d "$B/classes" \
        $(find src "$B/gen" -name '*.java') 2>&1 | grep -v -E 'bootstrap|source value 8|target value 8|To suppress|^Picked up|^[0-9]+ warning' || true
   dalvik-exchange --dex --min-sdk-version=24 --output="$B/classes.dex" "$B/classes"
   (cd "$B" && cp unsigned.apk app.apk && zip -q -j app.apk classes.dex)
