@@ -41,7 +41,7 @@ if (is_post() && !$locked) {
         } else {
             admin_gate_failed();
             $locked = admin_gate_locked();
-            $error = 'Security code ghalat hai.';
+            $error = 'Security code is wrong.';
         }
     } elseif ($action === 'login' && !empty($_SESSION['admin_gate_code_ok'])) {
         $phone = normalize_phone(input('phone'));
@@ -59,7 +59,7 @@ if (is_post() && !$locked) {
         }
         admin_gate_failed();
         $locked = admin_gate_locked();
-        $error = 'Login details ghalat hain.';
+        $error = 'Login details are wrong.';
     }
 }
 
