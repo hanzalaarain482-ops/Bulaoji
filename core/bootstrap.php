@@ -495,6 +495,7 @@ require_once BJ_CORE . '/auth-helpers.php';
 require_once BJ_CORE . '/account-delete.php';
 require_once BJ_CORE . '/app-settings.php';
 require_once BJ_CORE . '/app-features.php';
+require_once BJ_CORE . '/content-english.php';
 require_once BJ_CORE . '/layout/common.php';
 require_once BJ_CORE . '/home-render.php';
 
@@ -503,6 +504,7 @@ if (!defined('BJ_NO_DB')) {
         db();
         bj_auto_migrate();
         fr_migrate();
+        bj_content_english_upgrade();
         if (PHP_SAPI !== 'cli') {
             finance_maybe_run();
         }
