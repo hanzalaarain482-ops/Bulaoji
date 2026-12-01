@@ -16,7 +16,7 @@
  * Schema changes run once on their own (setting fr_schema), separate from BJ_SCHEMA_VERSION.
  */
 
-const FR_SCHEMA = 1;
+const FR_SCHEMA = 2;
 
 /** Verification stages (technicians.verify_stage) while status = 'pending'. */
 const TV_STAGES = [
@@ -27,7 +27,8 @@ const TV_STAGES = [
 
 function fr_migrate(): void
 {
-    if ((int)setting('fr_schema', 0) >= FR_SCHEMA) {
+    $v = (int)setting('fr_schema', 0);
+    if ($v >= FR_SCHEMA) {
         return;
     }
     if (!q_val("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'nf_cities'")) {
@@ -69,18 +70,33 @@ function fr_migrate(): void
     }
     // Customers: city of their latest order.
     q("UPDATE users u SET u.city_id = (SELECT b.city_id FROM bookings b WHERE b.customer_id = u.id AND b.city_id IS NOT NULL ORDER BY b.id DESC LIMIT 1) WHERE u.role = 'customer' AND u.city_id IS NULL");
+    fr_migrate_v2();
     set_setting('fr_schema', FR_SCHEMA);
 }
 
+/** v2: franchise on/off, city admin access, per-city feature switches, franchise share. */
+function fr_migrate_v2(): void
+{
+    bj_add_column('nf_cities', 'franchise_status', "VARCHAR(20) NOT NULL DEFAULT 'active'");
+    bj_add_column('nf_cities', 'admin_perms', 'VARCHAR(255) NULL');
+    bj_add_column('nf_cities', 'franchise_share', 'DECIMAL(5,2) NOT NULL DEFAULT 0');
+    bj_add_column('nf_cities', 'franchise_owner', 'VARCHAR(150) NULL');
+    db()->exec("CREATE TABLE IF NOT EXISTS fr_city_features (
+        city_id INT UNSIGNED NOT NULL, feature_key VARCHAR(60) NOT NULL, enabled TINYINT(1) NOT NULL DEFAULT 1,
+        PRIMARY KEY (city_id, feature_key)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
 // ====================================================================== cities
+// read the switch directly: feature_on() asks fr_feature_allowed(), which needs fr_on() (no loop)
 function fr_on(): bool
 {
-    return feature_on('franchise');
+    return setting(nf_setting_key('franchise'), '0') === '1';
 }
 
 function tv_on(): bool
 {
-    return feature_on('tech_verify');
+    return setting(nf_setting_key('tech_verify'), '0') === '1';
 }
 
 /** All cities (any status) id => row, cached per request. */
@@ -170,17 +186,55 @@ function fr_is_super(): bool
     return $me && $me['type'] === 'admin' && fr_admin_city() === null;
 }
 
-/** Admin pages a city admin may open. Everything else (settings, money, CMS, features ...) is for super admins. */
-const FR_CITY_ADMIN_PAGES = ['index.php', 'bookings.php', 'booking.php', 'technicians.php', 'technician.php', 'customers.php', 'live-map.php', 'file.php', 'profile.php', 'verification.php'];
+/** What a city admin can be allowed to use: key => [label, admin pages]. The super admin ticks them per franchise. */
+const FR_PERMS = [
+    'orders' => ['Orders + live map', ['bookings.php', 'booking.php', 'live-map.php']],
+    'technicians' => ['Technicians + verification', ['technicians.php', 'technician.php', 'file.php', 'verification.php']],
+    'customers' => ['Customers', ['customers.php']],
+];
+/** Always open for a city admin. Everything else (settings, money, CMS, features ...) is for super admins. */
+const FR_CITY_ADMIN_BASE = ['index.php', 'profile.php'];
+
+/** Permission keys a city's admins have (all of them unless the super admin limited it). */
+function fr_city_perms(?int $cityId): array
+{
+    $raw = $cityId ? (fr_cities()[$cityId]['admin_perms'] ?? null) : null;
+    if ($raw === null || $raw === '') {
+        return array_keys(FR_PERMS);
+    }
+    return array_values(array_intersect(array_keys(FR_PERMS), explode(',', (string)$raw)));
+}
+
+/** Admin pages the logged-in city admin may open. */
+function fr_city_admin_pages(): array
+{
+    $pages = FR_CITY_ADMIN_BASE;
+    foreach (fr_city_perms(fr_admin_city()) as $k) {
+        $pages = array_merge($pages, FR_PERMS[$k][1]);
+    }
+    return $pages;
+}
+
+function fr_franchise_active(?int $cityId): bool
+{
+    return $cityId !== null && (fr_cities()[$cityId]['franchise_status'] ?? 'active') === 'active';
+}
 
 /** Called from require_role() for admins. */
 function fr_admin_gate(): void
 {
-    if (fr_admin_city() === null) {
+    $cid = fr_admin_city();
+    if ($cid === null) {
         return;
     }
+    if (!fr_franchise_active($cid)) {
+        http_response_code(403);
+        bj_head('Franchise inactive');
+        echo '<body class="bg-slate-100"><div class="mx-auto mt-[15vh] max-w-sm rounded-2xl bg-white p-6 text-center shadow"><p class="text-4xl">⏸️</p><h1 class="mt-2 text-xl font-extrabold text-ink">' . e(fr_city_name($cid)) . ' franchise is inactive</h1><p class="mt-2 text-sm text-slate-600">The head office has paused this franchise. Please contact the head office.</p><a class="btn btn-light mt-4" href="' . e(url('logout.php')) . '">Log out</a></div></body></html>';
+        exit;
+    }
     $page = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
-    if (!in_array($page, FR_CITY_ADMIN_PAGES, true)) {
+    if (!in_array($page, fr_city_admin_pages(), true)) {
         http_response_code(403);
         admin_header('Not allowed', '');
         admin_card_start('Super admin only');
@@ -199,7 +253,7 @@ function fr_sidebar(array $groups): array
     }
     foreach ($groups as $g => $items) {
         foreach ($items as $k => $it) {
-            if (strpos((string)$it[2], 'admin/') !== 0 || !in_array(basename((string)$it[2]), FR_CITY_ADMIN_PAGES, true)) {
+            if (strpos((string)$it[2], 'admin/') !== 0 || !in_array(basename((string)$it[2]), fr_city_admin_pages(), true)) {
                 unset($groups[$g][$k]);
             }
         }
@@ -213,7 +267,7 @@ function fr_sidebar(array $groups): array
             $hasLink = $hasLink || basename((string)$it[2]) === 'verification.php';
         }
     }
-    if (tv_on() && !$hasLink) {
+    if (tv_on() && !$hasLink && in_array('verification.php', fr_city_admin_pages(), true)) {
         $groups['People']['verification'] = ['fa-user-shield', 'Technician verification', 'admin/verification.php', tv_queue_count()];
     }
     return $groups;
@@ -436,4 +490,86 @@ function tv_technician_gate(int $techId): void
     if (q_val('SELECT status FROM technicians WHERE id = ?', [$techId]) !== 'approved') {
         redirect('technician/index.php');
     }
+}
+
+// ====================================================================== per-franchise feature switches
+/**
+ * Features a franchise can switch off for its own city (the feature must be ON for the whole app first).
+ * Only features whose code checks feature_on() / app_feature_on() are listed, so the switch really works.
+ */
+function fr_city_feature_list(): array
+{
+    $out = [];
+    foreach (nf_list() as $k => $f) {
+        if (empty($f['setting']) && !in_array($k, ['franchise', 'tech_verify', 'heatmap', 'daily_report', 'fraud', 'cities'], true)) {
+            $out[$k] = $f;
+        }
+    }
+    return $out;
+}
+
+/** City of the logged-in customer / technician (null for admins and guests). */
+function fr_user_city(): ?int
+{
+    static $cache = null;
+    if ($cache !== null) {
+        return $cache ?: null;
+    }
+    $me = auth();
+    $cache = 0;
+    if ($me && in_array($me['type'], ['customer', 'technician'], true)) {
+        $cache = (int)q_val('SELECT city_id FROM ' . ($me['type'] === 'technician' ? 'technicians' : 'users') . ' WHERE id = ?', [$me['id']]);
+    }
+    return $cache ?: null;
+}
+
+/** False when the user's franchise switched this feature off. */
+function fr_feature_allowed(string $key): bool
+{
+    static $rows = null;
+    if (!fr_on()) {
+        return true;
+    }
+    $city = fr_user_city();
+    if (!$city) {
+        return true;
+    }
+    if ($rows === null) {
+        $rows = [];
+        try {
+            foreach (q('SELECT city_id, feature_key, enabled FROM fr_city_features WHERE enabled = 0')->fetchAll() as $r) {
+                $rows[(int)$r['city_id']][$r['feature_key']] = true;
+            }
+        } catch (Throwable $e) {
+        }
+    }
+    return empty($rows[$city][$key]);
+}
+
+// ====================================================================== website login for customers / technicians
+/** True when the request comes from the BulaoJi Android app (its WebView and HTTP calls add "BulaoJiApp/" to the User-Agent). */
+function bj_is_app(): bool
+{
+    return strpos((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'BulaoJiApp/') !== false;
+}
+
+/** Can this role log in on the website (not the app)? Admin > Technician Features / City franchises. */
+function web_login_allowed(string $role): bool
+{
+    if ($role === 'admin' || bj_is_app()) {
+        return true;
+    }
+    return setting('web_login_' . ($role === 'technician' ? 'technician' : 'customer'), '1') === '1';
+}
+
+/** Page shown instead of the website login when only the app may be used. */
+function web_login_blocked_page(string $role): void
+{
+    $play = (string)setting($role === 'technician' ? 'play_url_partner' : 'play_url_customer', '');
+    bj_head('Use the BulaoJi app');
+    echo '<body class="bg-slate-100 text-slate-800"><div class="mx-auto mt-[12vh] max-w-sm rounded-2xl bg-white p-6 text-center shadow">'
+        . '<p class="text-5xl">📱</p><h1 class="mt-3 text-xl font-extrabold text-ink">Please use the BulaoJi app</h1>'
+        . '<p class="mt-2 text-sm text-slate-600">' . ($role === 'technician' ? 'Technicians' : 'Customers') . ' can log in only from the BulaoJi ' . ($role === 'technician' ? 'Partner ' : '') . 'app on their phone.</p>'
+        . ($play !== '' ? '<a class="btn btn-primary mt-5 w-full" href="' . e($play) . '"><i class="fa-brands fa-google-play"></i> Get it on Google Play</a>' : '')
+        . '<a class="mt-4 block text-sm font-bold text-ink underline" href="' . e(url('index.php')) . '">Back to the website</a></div></body></html>';
 }

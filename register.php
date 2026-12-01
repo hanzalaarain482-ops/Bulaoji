@@ -3,6 +3,10 @@ require_once __DIR__ . '/core/bootstrap.php';
 if ($me = auth()) {
     redirect(home_for($me['type']));
 }
+if (!web_login_allowed('customer')) {
+    web_login_blocked_page('customer');
+    exit;
+}
 $errors = [];
 $name = $phone = $email = '';
 $ref = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', input('ref')));

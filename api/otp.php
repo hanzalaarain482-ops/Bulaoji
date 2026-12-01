@@ -67,6 +67,9 @@ if ($action === 'login') {
         if ($acc['status'] === 'blocked') {
             json_fail('Your partner account is disabled. Please contact support.');
         }
+        if (!web_login_allowed('technician')) {
+            json_fail('Technicians can log in only from the BulaoJi Partner app.');
+        }
         login_as('technician', (int)$acc['id'], $acc['name']);
         json_out(['ok' => true, 'redirect' => url('technician/index.php')]);
     }
@@ -75,6 +78,9 @@ if ($action === 'login') {
     }
     if ($acc['status'] !== 'active') {
         json_fail('Your account is blocked. Please contact support.');
+    }
+    if ($acc['role'] !== 'admin' && !web_login_allowed('customer')) {
+        json_fail('Customers can log in only from the BulaoJi app.');
     }
     q('UPDATE users SET phone_verified_at = COALESCE(phone_verified_at, NOW()) WHERE id = ?', [$acc['id']]);
     $type = $acc['role'] === 'admin' ? 'admin' : 'customer';

@@ -50,7 +50,7 @@ function feature_on(string $key): bool
     if (!$f) {
         return false;
     }
-    return setting(nf_setting_key($key), $f['default'] ?? '0') === '1';
+    return setting(nf_setting_key($key), $f['default'] ?? '0') === '1' && fr_feature_allowed($key);
 }
 
 function feature_set(string $key, bool $on): void

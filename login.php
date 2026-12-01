@@ -4,6 +4,10 @@ if ($me = auth()) {
     redirect(home_for($me['type']));
 }
 $tab = input('as') === 'technician' ? 'technician' : 'customer';
+if ($tab === 'technician' && !is_post() && !web_login_allowed('technician')) {
+    web_login_blocked_page('technician');
+    exit;
+}
 $error = '';
 $phone = '';
 
@@ -24,6 +28,8 @@ if (is_post()) {
                 // Admins may only sign in through the secret door when the gate is enabled.
                 login_failed($key);
                 $error = 'Phone number or password is wrong.';
+            } elseif ($u['role'] !== 'admin' && !web_login_allowed('customer')) {
+                $error = 'Customers can log in only from the BulaoJi app.';
             } else {
                 login_cleared($key);
                 login_as($u['role'] === 'admin' ? 'admin' : 'customer', (int)$u['id'], $u['name']);
@@ -47,6 +53,8 @@ if (is_post()) {
         if ($t && check_password($password, (string)$t['password'], 'technicians', (int)$t['id'])) {
             if ($t['status'] === 'blocked') {
                 $error = 'Your partner account has been disabled. Please contact support.';
+            } elseif (!web_login_allowed('technician')) {
+                $error = 'Technicians can log in only from the BulaoJi Partner app.';
             } else {
                 login_cleared($key);
                 login_as('technician', (int)$t['id'], $t['name']);

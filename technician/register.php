@@ -8,6 +8,10 @@ require_once __DIR__ . '/../core/bootstrap.php';
 if ($me = auth()) {
     redirect(home_for($me['type']));
 }
+if (!web_login_allowed('technician')) {
+    web_login_blocked_page('technician');
+    exit;
+}
 $cats = q("SELECT id, name FROM categories WHERE status = 'active' ORDER BY sort_order, name")->fetchAll();
 $errors = [];
 $v = ['name' => '', 'phone' => '', 'email' => '', 'cnic' => '', 'city' => '', 'experience' => '', 'category_id' => 0, 'ref' => strtoupper(preg_replace('/[^A-Za-z0-9]/', '', input('ref'))),

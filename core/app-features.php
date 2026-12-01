@@ -282,7 +282,7 @@ function bj_app_features(): array
 function app_feature_on(string $key): bool
 {
     $f = bj_app_features()[$key] ?? null;
-    return $f ? setting($f['setting'], $f['default']) === '1' : false;
+    return $f ? setting($f['setting'], $f['default']) === '1' && fr_feature_allowed($key) : false;
 }
 
 function app_feature_set(string $key, bool $on): void

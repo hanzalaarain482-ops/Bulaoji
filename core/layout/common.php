@@ -304,14 +304,19 @@ function admin_header(string $title, string $active = '', array $opt = []): void
         'App Settings' => [
             'app-settings' => ['fa-gear', 'App Settings', 'admin/app-settings.php', 0],
         ],
-        'People' => [
+        'Technician Features' => [
+            'technician-features' => ['fa-toolbox', 'Technician Features', 'admin/technician-features.php', 0],
             'technicians' => ['fa-screwdriver-wrench', 'Technicians', 'admin/technicians.php', $pendingTechs],
+            'nf-tech_verify' => ['fa-user-shield', 'Verification', 'admin/verification.php', tv_queue_count(), !tv_on()],
+            'plans' => ['fa-crown', 'Technician plans', 'admin/plans.php', 0],
+        ],
+        'People' => [
             'customers' => ['fa-users', 'Customers', 'admin/customers.php', 0],
+            'franchise' => ['fa-building-flag', 'City franchises', 'admin/franchise.php', 0],
         ],
         'Money' => [
             'finance' => ['fa-sack-dollar', 'Finance & fees', 'admin/finance.php', $pendingPay],
             'payments' => ['fa-credit-card', 'Online payments & wallets', 'admin/payments.php', $payReview],
-            'plans' => ['fa-crown', 'Technician plans', 'admin/plans.php', 0],
             'promos' => ['fa-ticket', 'Promo codes', 'admin/promos.php', 0],
             'donations' => ['fa-hand-holding-heart', 'Donations', 'admin/donations.php', $pendingDon],
         ],

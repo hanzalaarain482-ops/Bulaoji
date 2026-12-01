@@ -383,6 +383,13 @@ function require_role($roles): array
         $_SESSION['after_login'] = $_SERVER['REQUEST_URI'] ?? '';
         redirect('login.php');
     }
+    if (!web_login_allowed($me['type'])) {
+        // website login switched off for this role (app only): end the website session
+        $_SESSION = [];
+        session_destroy();
+        web_login_blocked_page($me['type']);
+        exit;
+    }
     if (!in_array($me['type'], $roles, true)) {
         http_response_code(403);
         exit('You are not allowed to open this page. <a href="' . e(url(home_for($me['type']))) . '">Go to your home</a>');
@@ -452,6 +459,9 @@ function api_auth($roles): array
     }
     if (!in_array($me['type'], (array)$roles, true)) {
         json_fail('Not allowed.', 403);
+    }
+    if (!web_login_allowed($me['type'])) {
+        json_fail('Please use the BulaoJi app.', 401);
     }
     if (in_array($me['type'], ['customer', 'technician'], true)) {
         $st = $me['type'] === 'technician'
