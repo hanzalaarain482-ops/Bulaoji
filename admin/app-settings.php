@@ -6,24 +6,20 @@ $tiles = bj_app_settings_tiles();
 $q = mb_strtolower(trim(input('q')));
 admin_header('App Settings', 'app-settings');
 ?>
-<div class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl bg-ink p-5 text-white">
-  <div class="flex-1"><p class="text-xs font-bold uppercase tracking-widest text-brand-300">App Settings</p><p class="text-xl font-extrabold">All settings of BulaoJi in one place</p><p class="text-sm text-slate-300">Tap any button to open that setting. Changes go live in the customer and technician apps right away.</p></div>
-  <form method="get" class="w-full sm:w-72"><input class="field !py-2 text-ink" name="q" value="<?= e(input('q')) ?>" placeholder="Search settings…" oninput="bjFilterTiles(this.value)"></form>
+<div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+  <p class="flex-1 text-sm text-slate-500">Tap a setting to open it. Changes go live in the apps right away. Features are turned on or off in <a class="font-bold text-ink underline" href="<?= e(url('admin/app-features.php')) ?>">App Features</a>.</p>
+  <input class="field !py-2 !text-sm sm:!w-64" name="q" value="<?= e(input('q')) ?>" placeholder="Search settings…" oninput="bjFilterTiles(this.value)" aria-label="Search settings">
 </div>
-<?php foreach ($tiles as $cat => $list): ?>
-  <section class="bj-tile-cat mb-8">
-    <h2 class="mb-3 text-xs font-extrabold uppercase tracking-widest text-slate-500"><?= e($cat) ?></h2>
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+<?php $ci = 0; foreach ($tiles as $cat => $list): $color = BJ_FEATURE_COLORS[($ci++ * 3) % count(BJ_FEATURE_COLORS)]; ?>
+  <section class="bj-tile-cat">
+    <h2 class="bjc-cat"><?= e($cat) ?></h2>
+    <div class="bjc-grid">
       <?php foreach ($list as [$title, $icon, $href, $desc, $status, $brand]): ?>
-        <a href="<?= e(url($href)) ?>" class="bj-tile group flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-md" data-q="<?= e(mb_strtolower($title . ' ' . $desc . ' ' . $cat)) ?>">
-          <span class="grid h-12 w-12 flex-none place-items-center rounded-xl <?= $status === true ? 'bg-emerald-500 text-white' : ($status === false ? 'bg-slate-100 text-slate-500' : 'bg-brand-400 text-ink') ?>"><i class="<?= $brand ? 'fa-brands' : 'fa-solid' ?> <?= e($icon) ?> text-lg"></i></span>
-          <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-2"><span class="font-extrabold text-ink"><?= e($title) ?></span>
-              <?php if ($status === true): ?><span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">ON</span><?php elseif ($status === false): ?><span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-500">OFF</span><?php endif; ?>
-            </span>
-            <span class="mt-0.5 block text-sm text-slate-500"><?= e($desc) ?></span>
-          </span>
-          <i class="fa-solid fa-chevron-right mt-1 text-slate-300 group-hover:text-ink"></i>
+        <a href="<?= e(url($href)) ?>" class="bj-tile bjc bjf-<?= e($color) ?>" data-q="<?= e(mb_strtolower($title . ' ' . $desc . ' ' . $cat)) ?>" title="<?= e($desc) ?>">
+          <span class="bjc-ico"><i class="<?= $brand ? 'fa-brands' : 'fa-solid' ?> <?= e($icon) ?>"></i></span>
+          <span class="min-w-0 flex-1"><span class="bjc-title"><?= e($title) ?></span><span class="bjc-sub"><?= e($desc) ?></span></span>
+          <?php if ($status === true): ?><span class="bjc-pill on">ON</span><?php elseif ($status === false): ?><span class="bjc-pill off">OFF</span><?php endif; ?>
+          <i class="fa-solid fa-chevron-right text-xs text-slate-300"></i>
         </a>
       <?php endforeach; ?>
     </div>

@@ -283,7 +283,8 @@ function app_footer(string $active = '', array $opt = []): void
 function admin_header(string $title, string $active = '', array $opt = []): void
 {
     bj_head($title . ' - Admin', $opt);
-    $pendingTechs = (int)q_val("SELECT COUNT(*) FROM technicians WHERE status = 'pending'");
+    [$frW, $frP] = fr_scope('city_id');
+    $pendingTechs = (int)q_val("SELECT COUNT(*) FROM technicians WHERE status = 'pending'$frW", $frP);
     $pendingPay = (int)q_val("SELECT COUNT(*) FROM fee_payments WHERE status = 'pending'");
     $openComplaints = (int)q_val("SELECT COUNT(*) FROM complaints WHERE status = 'open'");
     $unreadMsgs = (int)q_val('SELECT COUNT(*) FROM contact_messages WHERE is_read = 0');
@@ -297,10 +298,8 @@ function admin_header(string $title, string $active = '', array $opt = []): void
             'live' => ['fa-map-location-dot', 'Live map', 'admin/live-map.php', 0],
             'bookings' => ['fa-list-check', 'Orders', 'admin/bookings.php', 0],
         ],
-        'App Features' => [
+        'Setup' => [
             'app-features' => ['fa-wand-magic-sparkles', 'App Features', 'admin/app-features.php', 0],
-        ],
-        'App Settings' => [
             'app-settings' => ['fa-gear', 'App Settings', 'admin/app-settings.php', 0],
         ],
         'People' => [
@@ -326,6 +325,7 @@ function admin_header(string $title, string $active = '', array $opt = []): void
             'banners' => ['fa-images', 'App banners', 'admin/banners.php', 0],
         ],
     ];
+    $groups = fr_sidebar($groups);
     ?>
 <body class="bg-slate-100 text-slate-800 antialiased">
 <div class="flex min-h-screen">
@@ -340,17 +340,6 @@ function admin_header(string $title, string $active = '', array $opt = []): void
               <i class="<?= strpos($icon, 'fa-brands') === 0 ? $icon : 'fa-solid ' . $icon ?> w-5 text-center"></i><span class="flex-1"><?= e($label) ?></span><?php if ($off): ?><span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">off</span><?php endif; ?>
               <?php if ($badge > 0): ?><span class="rounded-full bg-rose-500 px-2 text-[11px] font-bold text-white"><?= $badge ?></span><?php endif; ?>
             </a>
-            <?php if ($key === 'app-settings'): ?>
-              <div class="mt-1 space-y-0.5 border-l border-white/10 pl-3 ml-5">
-                <?php foreach (bj_app_settings_tiles() as $cat => $list): ?>
-                  <?php $uri = $_SERVER['REQUEST_URI'] ?? ''; $catOpen = false; foreach ($list as $tile) { if (strpos($uri, '/' . $tile[2]) !== false) { $catOpen = true; } } ?>
-                  <details class="group" <?= $catOpen ? 'open' : '' ?>>
-                    <summary class="flex cursor-pointer list-none items-center justify-between rounded-lg px-2 py-1.5 text-xs font-bold text-slate-400 hover:text-white"><?= e($cat) ?><i class="fa-solid fa-chevron-down text-[9px]"></i></summary>
-                    <?php foreach ($list as $tile): $here = strpos($uri, '/' . $tile[2]) !== false && substr($uri, -strlen($tile[2])) === $tile[2]; ?><a href="<?= e(url($tile[2])) ?>" class="block truncate rounded-lg px-3 py-1.5 text-xs font-semibold <?= $here ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/10 hover:text-white' ?>"><?= e($tile[0]) ?></a><?php endforeach; ?>
-                  </details>
-                <?php endforeach; ?>
-              </div>
-            <?php endif; ?>
           <?php endforeach; ?>
         </div>
       <?php endforeach; ?>

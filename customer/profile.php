@@ -16,6 +16,9 @@ if (is_post()) {
         } else {
             $ec = normalize_phone(input('emergency_contact'));
             q('UPDATE users SET name = ?, email = ?, emergency_contact = ? WHERE id = ?', [$name, $email ?: null, valid_phone($ec) ? $ec : null, $me['id']]);
+            if (fr_on() && isset(fr_city_options()[input_int('city_id')])) {
+                q('UPDATE users SET city_id = ? WHERE id = ?', [input_int('city_id'), $me['id']]);
+            }
             $_SESSION['user_name'] = $name;
             flash('ok', 'Profile saved.');
         }
@@ -45,6 +48,7 @@ app_header('Profile');
   <h3 class="font-extrabold text-ink">My details</h3>
   <div><label class="label">Name</label><input class="field" name="name" value="<?= e($u['name']) ?>" required></div>
   <div><label class="label">Email</label><input class="field" type="email" name="email" value="<?= e($u['email']) ?>"></div>
+  <?php if (fr_on()): ?><div><label class="label">City</label><select class="field" name="city_id"><option value="0">Choose…</option><?php foreach (fr_city_options() as $cid => $c): ?><option value="<?= (int)$cid ?>" <?= (int)($u['city_id'] ?? 0) === (int)$cid ? 'selected' : '' ?>><?= e($c['name']) ?></option><?php endforeach; ?></select></div><?php endif; ?>
   <div><label class="label">Emergency contact (SMS on SOS)</label><input class="field" name="emergency_contact" inputmode="tel" value="<?= e($u['emergency_contact']) ?>" placeholder="Family member’s number 03XXXXXXXXX"></div>
   <button class="btn btn-dark w-full">Save</button>
 </form>

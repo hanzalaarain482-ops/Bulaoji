@@ -402,6 +402,9 @@ function require_role($roles): array
         session_destroy();
         redirect('login.php');
     }
+    if ($me['type'] === 'technician') {
+        tv_technician_gate($me['id']);
+    }
     if ($me['type'] === 'admin') {
         $u = q_one("SELECT status FROM users WHERE id = ? AND role = 'admin'", [$me['id']]);
         if (!$u || $u['status'] !== 'active') {
@@ -412,6 +415,7 @@ function require_role($roles): array
             flash('error', 'Please change the default admin password first.');
             redirect('admin/profile.php');
         }
+        fr_admin_gate();
     }
     return $me;
 }
@@ -470,6 +474,7 @@ require_once BJ_CORE . '/integrations.php';
 require_once BJ_CORE . '/i18n.php';
 require_once BJ_CORE . '/features.php';
 require_once BJ_CORE . '/newfeatures.php';
+require_once BJ_CORE . '/franchise.php';
 require_once BJ_CORE . '/notify.php';
 require_once BJ_CORE . '/payments.php';
 require_once BJ_CORE . '/finance.php';
@@ -480,6 +485,7 @@ require_once BJ_CORE . '/auth-helpers.php';
 require_once BJ_CORE . '/account-delete.php';
 require_once BJ_CORE . '/app-settings.php';
 require_once BJ_CORE . '/app-features.php';
+require_once BJ_CORE . '/content-english.php';
 require_once BJ_CORE . '/layout/common.php';
 require_once BJ_CORE . '/home-render.php';
 
@@ -487,6 +493,8 @@ if (!defined('BJ_NO_DB')) {
     try {
         db();
         bj_auto_migrate();
+        fr_migrate();
+        bj_content_english_upgrade();
         if (PHP_SAPI !== 'cli') {
             finance_maybe_run();
         }
