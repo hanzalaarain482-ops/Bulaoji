@@ -8,6 +8,8 @@ DirectoryIndex index.php
   # Block internal folders and files
   RewriteRule ^(core|storage|docs|tools)(/|$) - [F,L]
   RewriteRule (^|/)\.(?!well-known) - [F,L]
+  # MCP server: /mcp works without the trailing slash too (POST must not be redirected)
+  RewriteRule ^mcp$ mcp/index.php [L]
 
   # OPTIONAL pretty secret door: lets you open the admin gate at  https://site/YOUR-SLUG
   # instead of /admin-gate.php?__gate=YOUR-SLUG. Replace BOTH copies of YOUR-SLUG with the exact

@@ -1,3 +1,10 @@
+# Developer API + MCP server
+
+1. **MCP server** at `/mcp/` with read-only tools for orders and technicians (see docs/DEVELOPER-API.md).
+2. **Developer accounts** at `/developer/`: request access, and after the super admin approves, create API keys.
+3. **Admin > Developers > API directory** (super admin only): approve/reject/block developers, revoke keys,
+   on/off switch for the whole API and for each tool, usage counts. Off by default.
+
 # App Features, auto messages, time-of-day pricing
 
 1. **Admin > App Features** (big colourful block at the top of the sidebar): every feature of the app as a colourful card

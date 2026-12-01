@@ -331,6 +331,10 @@ function admin_header(string $title, string $active = '', array $opt = []): void
         ],
     ];
     $groups = fr_sidebar($groups);
+    if (dev_is_super_admin()) {
+        $devPending = setting('dev_schema', '') !== '' ? (int)q_val("SELECT COUNT(*) FROM dev_accounts WHERE status = 'pending'") : 0;
+        $groups['Developers'] = ['api-directory' => ['fa-code', 'API directory', 'admin/api-directory.php', $devPending, !dev_api_on()]];
+    }
     ?>
 <body class="bg-slate-100 text-slate-800 antialiased">
 <div class="flex min-h-screen">

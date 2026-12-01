@@ -80,7 +80,7 @@ if (PHP_SAPI !== 'cli' && !headers_sent()) {
     }
 }
 
-if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
+if (PHP_SAPI !== 'cli' && !defined('BJ_NO_SESSION') && session_status() === PHP_SESSION_NONE) {
     $secure = strpos(BASE_URL, 'https://') === 0;
     session_name('BULAOJISESS');
     session_set_cookie_params([
@@ -496,6 +496,7 @@ require_once BJ_CORE . '/account-delete.php';
 require_once BJ_CORE . '/app-settings.php';
 require_once BJ_CORE . '/app-features.php';
 require_once BJ_CORE . '/content-english.php';
+require_once BJ_CORE . '/developer-api.php';
 require_once BJ_CORE . '/layout/common.php';
 require_once BJ_CORE . '/home-render.php';
 
@@ -510,7 +511,7 @@ if (!defined('BJ_NO_DB')) {
         }
     } catch (Throwable $e) {
         error_log('BulaoJi boot error: ' . $e->getMessage());
-        if (strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') !== false) {
+        if (strpos($_SERVER['SCRIPT_NAME'] ?? '', '/api/') !== false || strpos($_SERVER['SCRIPT_NAME'] ?? '', '/mcp/') !== false) {
             json_fail('Service temporarily unavailable.', 503);
         }
         http_response_code(503);
