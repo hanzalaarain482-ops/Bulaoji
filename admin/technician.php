@@ -114,7 +114,7 @@ admin_header($t['name'], 'technicians');
   <div><p class="text-xl font-extrabold text-ink"><?= e($t['name']) ?></p><p class="text-sm text-slate-500"><?= e($t['cat']) ?> · <?= e($t['city']) ?></p><p class="text-sm"><b>Status:</b> <?= e($t['status']) ?><?= $t['fee_suspended'] ? ' · <span class="font-bold text-rose-600">FEE SUSPENDED</span>' : '' ?></p></div></div>
   <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
     <div><dt class="label">Phone</dt><dd><?= e($t['phone']) ?></dd></div><div><dt class="label">Email</dt><dd><?= e($t['email'] ?: '—') ?></dd></div>
-    <div><dt class="label">CNIC</dt><dd class="font-mono"><?= e($t['cnic']) ?></dd></div><div><dt class="label">Tajurba</dt><dd><?= e($t['experience']) ?></dd></div>
+    <div><dt class="label">CNIC</dt><dd class="font-mono"><?= e($t['cnic']) ?></dd></div><div><dt class="label">Experience</dt><dd><?= e($t['experience']) ?></dd></div>
     <div><dt class="label">Rating</dt><dd><?= $t['rating_count'] ? number_format((float)$t['rating'], 1) . '★ (' . (int)$t['rating_count'] . ')' : '—' ?></dd></div><div><dt class="label">Total earnings</dt><dd><?= money($t['total_earnings']) ?></dd></div>
     <?php if ($t['father_name'] || $t['dob'] || $t['caste'] || $t['last_name']): ?>
     <div><dt class="label">Father’s name</dt><dd><?= e($t['father_name'] ?: '—') ?></dd></div><div><dt class="label">Last name / caste</dt><dd><?= e(trim(($t['last_name'] ?: '') . ' / ' . ($t['caste'] ?: ''), ' /') ?: '—') ?></dd></div>

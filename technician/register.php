@@ -171,7 +171,7 @@ bj_head('Technician registration');
         <?php else: ?>
         <div><label class="label">City</label><input class="field" name="city" value="<?= e($v['city']) ?>" placeholder="Karachi"></div>
         <?php endif; ?>
-        <div><label class="label">Tajurba</label><input class="field" name="experience" value="<?= e($v['experience']) ?>" placeholder="5 years"></div>
+        <div><label class="label">Experience</label><input class="field" name="experience" value="<?= e($v['experience']) ?>" placeholder="5 years"></div>
       </div>
     </div>
     <div class="card space-y-4 p-5">

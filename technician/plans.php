@@ -41,7 +41,7 @@ app_header('Monthly plans', ['back' => 'technician/wallet.php']);
 <div class="mt-4 space-y-3">
 <?php foreach ($plans as $p): $save = (float)$monthJobs['gmv'] * (commission_percent() - (float)$p['commission_percent']) / 100 - (float)$p['price']; ?>
   <div class="card p-5">
-    <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-extrabold text-ink"><i class="fa-solid fa-crown text-brand-500"></i> <?= e($p['name']) ?></h3><p class="text-sm text-slate-500"><?= e($p['description']) ?></p></div><div class="text-right"><p class="text-2xl font-extrabold text-ink"><?= money($p['price']) ?></p><p class="text-xs font-bold text-slate-400"><?= (int)$p['days'] ?> days</p></div></div>
+    <div class="flex items-start justify-between gap-3"><div class="min-w-0"><h3 class="text-lg font-extrabold text-ink"><i class="fa-solid fa-crown text-brand-500"></i> <?= e($p['name']) ?></h3><p class="text-sm text-slate-500"><?= e($p['description']) ?></p></div><div class="text-right" style="flex:none"><p class="whitespace-nowrap text-xl font-extrabold text-ink"><?= money($p['price']) ?></p><p class="text-xs font-bold text-slate-400"><?= (int)$p['days'] ?> days</p></div></div>
     <p class="mt-2 text-sm font-bold text-emerald-700">Commission only <?= e(rtrim(rtrim((string)$p['commission_percent'], '0'), '.')) ?>%<?= $save > 0 ? ' · with the same work as last month, you save about ' . money($save) : '' ?></p>
     <div class="mt-3 grid gap-2 <?= $gws ? 'grid-cols-2' : '' ?>">
       <form method="post"><?= csrf_field() ?><input type="hidden" name="plan_id" value="<?= (int)$p['id'] ?>"><button class="btn btn-dark w-full !py-2.5 text-sm" <?= $wallet < (float)$p['price'] ? 'disabled' : '' ?>>From wallet (<?= money($wallet) ?>)</button></form>

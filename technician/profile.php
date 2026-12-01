@@ -62,7 +62,7 @@ app_header('Profile');
 <form method="post" enctype="multipart/form-data" class="card mt-4 space-y-4 p-5">
   <?= csrf_field() ?><input type="hidden" name="form" value="profile">
   <div><label class="label">Email</label><input class="field" type="email" name="email" value="<?= e($t['email']) ?>"></div>
-  <div class="grid grid-cols-2 gap-3"><div><label class="label">City</label><input class="field" name="city" value="<?= e($t['city']) ?>"></div><div><label class="label">Tajurba</label><input class="field" name="experience" value="<?= e($t['experience']) ?>"></div></div>
+  <div class="grid grid-cols-2 gap-3"><div><label class="label">City</label><input class="field" name="city" value="<?= e($t['city']) ?>"></div><div><label class="label">Experience</label><input class="field" name="experience" value="<?= e($t['experience']) ?>"></div></div>
   <div><label class="label">Emergency contact (SMS on SOS)</label><input class="field" name="emergency_contact" inputmode="tel" value="<?= e($t['emergency_contact']) ?>" placeholder="03XXXXXXXXX"></div>
   <div><label class="label">Withdraw account (JazzCash / Easypaisa / IBAN)</label><input class="field" name="payout_account" value="<?= e($t['payout_account']) ?>" placeholder="JazzCash 03XXXXXXXXX, Ali Raza"></div>
   <div><label class="label">Profile photo</label><input class="field" type="file" name="avatar" accept="image/*"></div>

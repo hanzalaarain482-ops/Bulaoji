@@ -182,3 +182,21 @@ input, select, textarea, button { max-width: 100%; }
   .bjf-hero { padding: 1.2rem; }
   .bjf-title { font-size: 1.05rem; }
 }
+
+/* ---- UI polish (Dec 2026): admin + website on small phones ---- */
+.bj-fares { min-width: 900px; }
+.bj-amt { font-size: .8rem; letter-spacing: -.01em; }
+@media (max-width: 640px) {
+  /* search / filter bars: one field per line instead of half-width fields */
+  .bj-admin main form.flex-wrap > input.field,
+  .bj-admin main form.flex-wrap > select.field { width: 100% !important; flex: 1 1 100%; }
+  .bj-admin main form.flex-wrap > input.field[type=date] { flex: 1 1 40%; width: auto !important; }
+  .bj-admin main form.flex-wrap > .btn { flex: 1 1 auto; }
+  .bj-admin main section > div:first-child > div:last-child:has(> form.flex-wrap) { width: 100%; }
+  /* feature banners (City franchises, Verification, API): text full width, switch below */
+  .bj-admin main .flex.flex-wrap.rounded-2xl > .min-w-0.flex-1 { flex-basis: 100%; }
+}
+/* nicer native file pickers (documents, payment proof, profile photo) */
+input[type=file].field, input[type=file] { font-size: .85rem; color: #475569; }
+input[type=file]::file-selector-button { margin-right: .75rem; border: 0; border-radius: .75rem; padding: .55rem .9rem; background: #1e1b4b; color: #fff; font-weight: 800; cursor: pointer; }
+input[type=file]::file-selector-button:hover { background: #312e81; }

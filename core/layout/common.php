@@ -336,7 +336,7 @@ function admin_header(string $title, string $active = '', array $opt = []): void
         $groups['Developers'] = ['api-directory' => ['fa-code', 'API directory', 'admin/api-directory.php', $devPending, !dev_api_on()]];
     }
     ?>
-<body class="bg-slate-100 text-slate-800 antialiased">
+<body class="bj-admin bg-slate-100 text-slate-800 antialiased">
 <div class="flex min-h-screen">
   <aside id="aside" class="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-y-auto bg-ink text-slate-300 lg:flex">
     <div class="flex items-center justify-between px-5 py-5"><a href="<?= e(url('admin/index.php')) ?>"><?= bj_logo('text-lg', true) ?></a><button class="lg:hidden" onclick="document.getElementById('aside').classList.add('hidden')" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>

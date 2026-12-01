@@ -10,7 +10,7 @@ app_header('My orders', ['back' => 'technician/index.php']);
 ?>
 <div class="grid grid-cols-2 gap-3">
   <div class="card p-4"><p class="label !mb-1">Total earnings</p><p class="text-2xl font-extrabold text-ink"><?= money($stats['earned']) ?></p></div>
-  <div class="card p-4"><p class="label !mb-1">Is hafte</p><p class="text-2xl font-extrabold text-ink"><?= money($week) ?></p></div>
+  <div class="card p-4"><p class="label !mb-1">This week</p><p class="text-2xl font-extrabold text-ink"><?= money($week) ?></p></div>
   <div class="card p-4"><p class="label !mb-1">Jobs</p><p class="text-2xl font-extrabold text-ink"><?= (int)$stats['jobs'] ?></p></div>
   <div class="card p-4"><p class="label !mb-1">Platform fee</p><p class="text-2xl font-extrabold text-ink"><?= money($stats['fee']) ?></p></div>
 </div>

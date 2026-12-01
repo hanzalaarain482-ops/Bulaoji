@@ -25,7 +25,7 @@ admin_card_start('Fare formula');
 ?>
 <p class="text-sm text-slate-600">When a customer posts a request, the system calculates the distance to the <b>nearest online technician</b>: <code class="rounded bg-slate-100 px-2 py-1">Suggested = Base fare + (Per km × km)</code>, at least the <b>Minimum fare</b>. The customer can offer up to <?= (int)setting('min_offer_percent', 70) ?>% lower (change it in Settings). Then the technician can make a counter offer.</p>
 <?php admin_card_end(); admin_card_start('Services'); ?>
-<div class="overflow-x-auto"><table class="tbl"><tr><th>Icon</th><th>Name</th><th>Base fare</th><th>Per km</th><th>Min fare</th><th>Order</th><th>Status</th><th>Techs</th><th>Example 3 km</th><th></th></tr>
+<div class="overflow-x-auto"><table class="tbl bj-fares"><tr><th>Icon</th><th>Name</th><th>Base fare</th><th>Per km</th><th>Min fare</th><th>Order</th><th>Status</th><th>Techs</th><th>Example 3 km</th><th></th></tr>
 <?php foreach (array_merge($cats, [['id' => 0, 'name' => '', 'icon' => 'fa-solid fa-toolbox', 'base_fare' => 300, 'per_km' => 40, 'min_fare' => 300, 'sort_order' => 99, 'status' => 'active', 'techs' => '']]) as $c): ?>
 <tr><td colspan="10" class="!p-0"><form method="post" class="grid grid-cols-[50px_1.4fr_repeat(4,0.7fr)_0.9fr_0.5fr_0.8fr_auto] items-center gap-2 px-3 py-2"><?= csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
   <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-ink"><i class="<?= e($c['icon']) ?>"></i></span>
