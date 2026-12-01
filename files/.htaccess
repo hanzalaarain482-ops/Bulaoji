@@ -1,0 +1,30 @@
+# BulaoJi
+Options -Indexes
+DirectoryIndex index.php
+# ErrorDocument 404 /404.php   (uncomment when the site is in the domain root)
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Block internal folders and files
+  RewriteRule ^(core|storage|docs|tools)(/|$) - [F,L]
+  RewriteRule (^|/)\.(?!well-known) - [F,L]
+
+  # OPTIONAL pretty secret door: lets you open the admin gate at  https://site/YOUR-SLUG
+  # instead of /admin-gate.php?__gate=YOUR-SLUG. Replace BOTH copies of YOUR-SLUG with the exact
+  # value you put in core/config.local.php ('admin_gate_slug'), then uncomment the two lines.
+  # RewriteRule ^YOUR-SLUG/?$ admin-gate.php?__gate=YOUR-SLUG [L,QSA]
+  # Optional: force HTTPS (uncomment after SSL is active)
+  # RewriteCond %{HTTPS} off
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
+<FilesMatch "\.(md|sql|log|lock|json|example\.php)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^manifest\.php$">
+  Require all granted
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>

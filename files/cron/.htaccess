@@ -1,0 +1,4 @@
+# Only nightly-fees.php may be opened (it checks the cron key itself)
+<FilesMatch "^(?!nightly-fees\.php$).+">
+  Require all denied
+</FilesMatch>
