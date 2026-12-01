@@ -1,0 +1,21 @@
+# secrets: never commit
+core/config.local.php
+*.env
+.env*
+signing-key*
+*.jks
+*.keystore
+
+# runtime data
+storage/*
+!storage/.htaccess
+!storage/index.html
+!storage/logs/
+storage/logs/*
+!storage/logs/.keep
+uploads/public/*
+!uploads/public/.keep
+!uploads/public/index.html
+uploads/private/*
+!uploads/private/.htaccess
+!uploads/private/index.html
