@@ -189,8 +189,8 @@ function fr_is_super(): bool
 /** What a city admin can be allowed to use: key => [label, admin pages]. The super admin ticks them per franchise. */
 const FR_PERMS = [
     'orders' => ['Orders + live map', ['bookings.php', 'booking.php', 'live-map.php']],
-    'technicians' => ['Technicians + verification', ['technicians.php', 'technician.php', 'file.php', 'verification.php']],
-    'customers' => ['Customers', ['customers.php']],
+    'technicians' => ['Technicians + verification', ['technicians.php', 'technician.php', 'file.php', 'verification.php', 'ai-verification.php']],
+    'customers' => ['Customers', ['customers.php', 'ai-verification.php']],
 ];
 /** Always open for a city admin. Everything else (settings, money, CMS, features ...) is for super admins. */
 const FR_CITY_ADMIN_BASE = ['index.php', 'profile.php'];
@@ -484,7 +484,7 @@ function tv_technician_gate(int $techId): void
         return;
     }
     $page = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
-    if (in_array($page, ['index.php', 'documents.php', 'notifications.php'], true)) {
+    if (in_array($page, ['index.php', 'documents.php', 'notifications.php', 'my-verification.php'], true)) {
         return;
     }
     if (q_val('SELECT status FROM technicians WHERE id = ?', [$techId]) !== 'approved') {
@@ -501,7 +501,7 @@ function fr_city_feature_list(): array
 {
     $out = [];
     foreach (nf_list() as $k => $f) {
-        if (empty($f['setting']) && !in_array($k, ['franchise', 'tech_verify', 'heatmap', 'daily_report', 'fraud', 'cities'], true)) {
+        if (empty($f['setting']) && !in_array($k, ['franchise', 'tech_verify', 'heatmap', 'daily_report', 'fraud', 'cities', 'ai_verify'], true)) {
             $out[$k] = $f;
         }
     }

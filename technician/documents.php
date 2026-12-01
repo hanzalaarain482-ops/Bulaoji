@@ -30,6 +30,7 @@ if (is_post()) {
         if ($t['status'] === 'rejected') {
             q("UPDATE technicians SET status = 'pending', verify_stage = 'review' WHERE id = ?", [$me['id']]);
         }
+        av_on_account('technician', (int)$me['id'], 'document');
         fr_notify_city_admins($t['city_id'] ? (int)$t['city_id'] : null, 'New document', $t['name'] . ' uploaded ' . $types[$type] . '.', 'admin/technician.php?id=' . $me['id']);
         flash('ok', 'Document uploaded. Admin will check it.');
     } catch (RuntimeException $e) {
@@ -45,6 +46,7 @@ app_header('Documents', ['back' => 'technician/index.php']);
   <p class="text-xl font-extrabold <?= $t['status'] === 'approved' ? 'text-emerald-600' : ($t['status'] === 'rejected' ? 'text-rose-600' : 'text-amber-600') ?>"><?= e(['approved' => 'Verified ✓', 'rejected' => 'Rejected', 'pending' => 'Under review', 'suspended' => 'Suspended'][$t['status']] ?? $t['status']) ?></p>
   <?php if ($t['admin_note']): ?><p class="mt-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-600"><b>Admin:</b> <?= e($t['admin_note']) ?></p><?php endif; ?>
 </div>
+<?php if (av_on()): ?><a href="<?= e(url('my-verification.php')) ?>" class="card mt-4 flex items-center gap-3 p-4"><i class="fa-solid fa-fingerprint text-xl text-ink"></i><span class="flex-1"><span class="block font-bold">My verification</span><span class="block text-xs text-slate-500">What to fix, corrections and appeals</span></span><i class="fa-solid fa-chevron-right text-slate-400"></i></a><?php endif; ?>
 <div class="card mt-4 divide-y divide-slate-100">
   <?php foreach ($docs as $d): $c = ['pending' => 'bg-amber-100 text-amber-800', 'approved' => 'bg-emerald-100 text-emerald-800', 'rejected' => 'bg-rose-100 text-rose-800'][$d['status']] ?? 'bg-slate-100'; ?>
     <div class="flex items-center gap-3 p-4"><i class="fa-solid fa-file-shield text-xl text-ink"></i><div class="flex-1"><p class="font-bold"><?= e($labels[$d['doc_type']] ?? $d['doc_type']) ?></p><p class="text-xs text-slate-500"><?= e(date('d M Y', strtotime($d['created_at']))) ?><?= $d['note'] ? ' · ' . e($d['note']) : '' ?></p></div><span class="rounded-full px-2.5 py-1 text-xs font-bold <?= $c ?>"><?= e(ucfirst($d['status'])) ?></span></div>

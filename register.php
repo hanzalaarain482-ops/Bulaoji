@@ -32,6 +32,7 @@ if (is_post()) {
         ]);
         $uid = (int)db()->lastInsertId();
         ensure_referral_code('customer', $uid);
+        av_on_account('customer', $uid, bj_is_app() ? 'app' : 'website');
         login_as('customer', $uid, $name);
         flash('ok', 'Welcome ' . $name . '! Now book a service.');
         redirect('customer/index.php');
@@ -62,7 +63,7 @@ bj_head('Sign up');
       <?php endif; ?>
       <button class="btn btn-primary w-full text-lg">Sign up <i class="fa-solid fa-arrow-right"></i></button>
     </form>
-    <p class="mt-5 text-center text-xs text-slate-400">By signing up you agree to our <a class="underline" href="<?= e(url('page.php?slug=terms')) ?>">Terms</a> and <a class="underline" href="<?= e(url('page.php?slug=privacy')) ?>">Privacy Policy</a>.</p>
+    <p class="mt-5 text-center text-xs text-slate-400"><?php if (av_on()): ?>New accounts are checked automatically for duplicates; a person reviews anything unusual. <?php endif; ?>By signing up you agree to our <a class="underline" href="<?= e(url('page.php?slug=terms')) ?>">Terms</a> and <a class="underline" href="<?= e(url('page.php?slug=privacy')) ?>">Privacy Policy</a>.</p>
     <p class="mt-5 text-center text-sm text-slate-500">Already have an account? <a class="font-extrabold text-ink underline" href="<?= e(url('login.php')) ?>">Login</a></p>
   </div>
 </div>

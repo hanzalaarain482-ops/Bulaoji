@@ -311,6 +311,7 @@ function admin_header(string $title, string $active = '', array $opt = []): void
         'People' => [
             'customers' => ['fa-users', 'Customers', 'admin/customers.php', 0],
             'franchise' => ['fa-building-flag', 'City franchises', 'admin/franchise.php', 0],
+            'ai-verification' => ['fa-fingerprint', 'AI Verification Center', 'admin/ai-verification.php', av_queue_count(), !av_on()],
         ],
         'Money' => [
             'finance' => ['fa-sack-dollar', 'Finance & fees', 'admin/finance.php', $pendingPay],

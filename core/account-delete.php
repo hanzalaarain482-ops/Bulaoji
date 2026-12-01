@@ -24,6 +24,7 @@ function account_delete(string $type, int $id): void
     $files = [];
     $anonPhone = 'deleted-' . $id . '-' . bin2hex(random_bytes(4));
     $deadPass = password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT);
+    av_forget($type, $id); // removes verification reports and OCR text (hashes of a blocked account stay)
     $pdo = db();
     $pdo->beginTransaction();
     try {

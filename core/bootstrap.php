@@ -497,6 +497,7 @@ require_once BJ_CORE . '/app-settings.php';
 require_once BJ_CORE . '/app-features.php';
 require_once BJ_CORE . '/content-english.php';
 require_once BJ_CORE . '/developer-api.php';
+require_once BJ_CORE . '/ai-verify.php';
 require_once BJ_CORE . '/layout/common.php';
 require_once BJ_CORE . '/home-render.php';
 

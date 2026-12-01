@@ -66,6 +66,7 @@ app_header('Profile');
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('customer/wallet.php')) ?>"><i class="fa-solid fa-wallet w-5 text-ink"></i>Wallet · <?= money(wallet_balance('customer', $me['id'])) ?></a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('customer/wallet.php')) ?>#invite"><i class="fa-solid fa-gift w-5 text-ink"></i>Invite a friend (code: <span class="bj-notr"><?= e(ensure_referral_code('customer', $me['id'])) ?></span>)</a>
   <?php if (bj_lang_picker_on()): ?><a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('language.php?back=' . rawurlencode($_SERVER['REQUEST_URI'] ?? ''))) ?>"><i class="fa-solid fa-language w-5 text-ink"></i>Language<span class="bj-notr ml-auto text-sm text-slate-500"><?= e(bj_lang_info()['native']) ?></span></a><?php endif; ?>
+  <?php if (av_on()): ?><a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('my-verification.php')) ?>"><i class="fa-solid fa-fingerprint w-5 text-ink"></i>My verification</a><?php endif; ?>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('complaint.php')) ?>"><i class="fa-solid fa-flag w-5 text-ink"></i>Complaint / Help</a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('page.php?slug=refund-policy')) ?>"><i class="fa-solid fa-rotate-left w-5 text-ink"></i>Refund & cancellation policy</a>
   <a class="flex items-center gap-3 p-4 font-semibold" href="<?= e(url('donate.php')) ?>"><i class="fa-solid fa-hand-holding-heart w-5 text-ink"></i>Donate</a>

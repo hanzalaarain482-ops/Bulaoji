@@ -109,6 +109,7 @@ if (is_post()) {
             foreach ($saved as $f => $path) {
                 q('INSERT INTO technician_documents (technician_id, doc_type, file_path) VALUES (?, ?, ?)', [$tid, $docFields[$f][4], $path]);
             }
+            av_on_account('technician', $tid, bj_is_app() ? 'app' : 'website', input('av_consent') === '1');
             fr_notify_city_admins($v['city_id'] ?: null, 'New technician', $v['name'] . ($v['city'] ? ' (' . $v['city'] . ')' : '') . ' registered with documents. Please verify.', 'admin/technician.php?id=' . $tid);
             send_mail($v['email'], 'BulaoJi: application received', '<p>Assalam o Alaikum ' . e($v['name']) . ',</p><p>We have received your BulaoJi partner application. Our team will check your documents within 24 hours and let you know by email.</p>');
             login_as('technician', $tid, $v['name']);
@@ -187,6 +188,13 @@ bj_head('Technician registration');
         </label>
       <?php endforeach; ?>
     </div>
+    <?php if (av_on()): ?>
+    <div class="card space-y-2 p-5 text-sm text-slate-600">
+      <p class="font-extrabold text-ink"><i class="fa-solid fa-fingerprint mr-1"></i> Automatic checks</p>
+      <p>Your details and documents are checked automatically for duplicate accounts and unclear or expired documents. A BulaoJi team member makes every final decision, and you can correct your details or appeal later.</p>
+      <label class="flex items-start gap-3"><input type="checkbox" name="av_consent" value="1" class="mt-1 h-5 w-5" <?= !is_post() || input('av_consent') === '1' ? 'checked' : '' ?>><span>I allow BulaoJi to read the text on my documents automatically (OCR) to compare it with this form. My documents are not sent to any AI chat service. <span class="text-slate-400">(Optional: without it, a team member checks them by eye.)</span></span></label>
+    </div>
+    <?php endif; ?>
     <button class="btn btn-primary w-full text-lg">Send application <i class="fa-solid fa-paper-plane"></i></button>
     <p class="text-center text-xs text-slate-400">After approval, on every completed order <?= e(setting('commission_percent', 10)) ?>% platform fee will have to be paid every night.</p>
   </form>
