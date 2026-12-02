@@ -193,6 +193,91 @@ const BJ_NF_EXTRA = [
 const BJ_FEATURE_CATS = ['Orders & chat', 'Prices & money', 'Safety & trust', 'Technicians', 'Customers', 'Website & language', 'Admin tools', 'More'];
 
 /**
+ * Admin > App Features groups: a few big on/off groups instead of 34 separate cards.
+ * key => [title, icon, colour, one-line plain description, feature keys]. Features not listed go to the last group.
+ */
+const BJ_FEATURE_GROUPS = [
+    'orders' => ['Booking & chat', 'fa-bolt', 'blue', 'How customers book a technician and talk to them.', ['auto_messages', 'schedule', 'emergency', 'voice', 'favourite', 'whatsapp']],
+    'money' => ['Prices & payments', 'fa-wallet', 'emerald', 'Fares, discounts, offers and how people pay.', ['online_pay', 'surge', 'time_pricing', 'cities', 'festival', 'paylater', 'referral', 'loyalty']],
+    'safety' => ['Safety & verification', 'fa-shield-halved', 'rose', 'Keep fake accounts and bad behaviour out of the app.', ['ai_verify', 'tech_verify', 'otp', 'masking', 'sos', 'photos', 'autoblock', 'fraud']],
+    'tech' => ['Technician tools', 'fa-screwdriver-wrench', 'amber', 'Help technicians learn, earn more and stay active.', ['levels', 'training', 'earnings', 'attendance', 'parts', 'warranty']],
+    'business' => ['Business & admin', 'fa-briefcase', 'violet', 'Packages for offices, city admins, reports and languages.', ['amc', 'corporate', 'franchise', 'urdu', 'daily_report', 'heatmap']],
+];
+
+/** Features that only work with API keys: a group switch never turns them on without keys. */
+const BJ_FEATURE_NEEDS_KEYS = ['otp', 'masking', 'whatsapp'];
+
+/** Features that change how sign-up or approval works: a group switch never turns them on, only their own switch. */
+const BJ_FEATURE_MANUAL_ON = ['tech_verify', 'franchise', 'ai_verify', 'paylater', 'corporate', 'emergency'];
+
+/** Short, plain one-line descriptions for the grouped list (the long text stays on the feature page). */
+const BJ_FEATURE_SHORT = [
+    'auto_messages' => 'Customer gets "I\'m coming" in chat when a technician accepts.',
+    'schedule' => 'Customers can book for a later time.',
+    'emergency' => 'Urgent request with extra charge, sent to everyone at once.',
+    'voice' => 'Customer can describe the problem with a voice note.',
+    'favourite' => 'Customer can call the same technician again.',
+    'whatsapp' => 'Book and get order updates on WhatsApp.',
+    'online_pay' => 'Pay by Safepay, JazzCash, Easypaisa or wallet.',
+    'surge' => 'Higher price at night and in rain.',
+    'time_pricing' => 'Different prices for morning, evening and night.',
+    'cities' => 'A separate fare for each city.',
+    'festival' => 'Eid and season offers with a coupon code.',
+    'paylater' => 'Split a big bill into 2-3 payments.',
+    'referral' => 'Bonus when a friend joins and orders.',
+    'loyalty' => 'Points on every order, turn them into wallet money.',
+    'ai_verify' => 'Checks every new account for fake or copied details.',
+    'tech_verify' => 'Full form, office visit, then final approval.',
+    'otp' => 'Log in with a code sent to the phone.',
+    'masking' => 'Hide real phone numbers on calls.',
+    'sos' => 'Safety alert to admin and family.',
+    'photos' => 'Photos before and after every job.',
+    'autoblock' => 'Warn and stop technicians with bad ratings or many cancels.',
+    'fraud' => 'Alert on fake orders and strange cancels.',
+    'levels' => 'Gold, Silver, Bronze: good technicians get jobs first.',
+    'training' => 'New technicians watch videos and pass a test.',
+    'earnings' => 'Today, week and month earnings with a daily target.',
+    'attendance' => 'Online hours and working days of each technician.',
+    'parts' => 'Technicians order spare parts in the app.',
+    'warranty' => '7-day guarantee with a free re-visit.',
+    'amc' => 'Monthly or yearly service packages.',
+    'corporate' => 'Monthly bill for offices and shops.',
+    'franchise' => 'Each city gets its own admin.',
+    'urdu' => 'Language button: English, Urdu and more.',
+    'daily_report' => 'Nightly summary of orders and earnings.',
+    'heatmap' => 'Map of where most orders come from.',
+];
+
+/** Groups with their features: [key => [title, icon, color, desc, [feature keys that exist]]]. */
+function bj_feature_groups(): array
+{
+    $all = bj_app_features();
+    $out = [];
+    $used = [];
+    foreach (BJ_FEATURE_GROUPS as $g => [$title, $icon, $color, $desc, $keys]) {
+        $keys = array_values(array_filter($keys, static fn($k) => isset($all[$k])));
+        $used = array_merge($used, $keys);
+        $out[$g] = [$title, $icon, $color, $desc, $keys];
+    }
+    $rest = array_values(array_diff(array_keys($all), $used));
+    if ($rest) {
+        $last = array_key_last($out);
+        $out[$last][4] = array_merge($out[$last][4], $rest);
+    }
+    return $out;
+}
+
+/** True when a feature needs API keys that are not set yet. */
+function app_feature_missing_keys(string $key): bool
+{
+    $f = bj_app_features()[$key] ?? null;
+    if (!$f || !in_array($key, BJ_FEATURE_NEEDS_KEYS, true) || !$f['integrations']) {
+        return false;
+    }
+    return !array_filter($f['integrations'], 'bj_integration_ready');
+}
+
+/**
  * Every feature: key => [title, icon, brand, desc, who, cat, setting, default, integrations, section|fields|custom, manage, nf].
  */
 function bj_app_features(): array

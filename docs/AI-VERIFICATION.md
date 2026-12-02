@@ -53,3 +53,18 @@ so you can see what the endpoint accepts.
 Right after sign-up and document upload (local checks), then OCR + Base44 in the 10-minute housekeeping.
 Optional cron: `php cron/ai-verify.php` (or `cron/ai-verify.php?key=CRON_KEY`). Existing accounts are checked
 automatically, 40 per run.
+
+## Verdict and automatic decisions (Dec 2026)
+Every account gets a **score out of 100**, a recommendation (**Approve / Reject / Needs a person**) and the reasons in plain words.
+The report also lists every check that was done, passed ones included ("What the system checked").
+
+Settings > **Automatic decisions**:
+- **Off**: the system only recommends.
+- **Approve clear accounts** (default): accounts with no problem and a score of at least 90 are approved by themselves.
+  Technicians also need the CNIC card read by OCR and matching the form, and (if ticked) the official CNIC / police check.
+- **Approve clear + reject clear fraud**: also rejects accounts that use a blocked account's details, or an older technician's
+  CNIC together with the same document file. The newer account is the copy; the older one is never rejected for it.
+- Everything else goes to a person. Every automatic decision is in the audit log, shows "automatically" in the report,
+  and **Undo automatic decision** gives it back to a person (the system then only recommends for that account).
+- If a new problem shows up later, an automatic approval is removed by itself and admins get a notification.
+- Optional: "Also open the technician's account" approves the technician account too (not with 3-step verification or an open training test).

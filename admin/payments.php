@@ -59,7 +59,7 @@ $custWallets = (float)q_val("SELECT COALESCE(SUM(amount),0) FROM wallet_tx WHERE
 $techWallets = (float)q_val("SELECT COALESCE(SUM(amount),0) FROM wallet_tx WHERE owner_type = 'technician'");
 admin_header('Online payments & wallets', 'payments');
 ?>
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="bj-stats grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
   <?php foreach ([['Received online (this month)', money($tot['paid']) . ' · ' . (int)$tot['n']], ['Customer wallets (total)', money($custWallets)], ['Technician wallets (withdrawable)', money($techWallets)], ['Gateways', implode(', ', array_values(gateways_available())) ?: 'None active']] as [$l, $v]): ?>
     <div class="rounded-2xl border border-slate-200 bg-white p-5"><p class="text-xs font-bold uppercase tracking-wider text-slate-500"><?= e($l) ?></p><p class="mt-2 text-xl font-extrabold text-ink"><?= e($v) ?></p></div>
   <?php endforeach; ?>

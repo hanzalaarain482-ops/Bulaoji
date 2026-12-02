@@ -50,7 +50,7 @@ $recentPays = q("SELECT p.*, t.name FROM fee_payments p JOIN technicians t ON t.
 admin_header('Finance & platform fee', 'finance');
 ?>
 <form class="mb-4 flex flex-wrap items-end gap-2"><div><label class="label">From</label><input class="field !py-2" type="date" name="from" value="<?= e($from) ?>"></div><div><label class="label">To</label><input class="field !py-2" type="date" name="to" value="<?= e($to) ?>"></div><button class="btn btn-dark !py-2">Show</button><a class="btn btn-light !py-2" href="?from=<?= e($from) ?>&to=<?= e($to) ?>&export=csv"><i class="fa-solid fa-file-csv"></i> CSV</a></form>
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+<div class="bj-stats grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
   <?php foreach ([['Completed orders', number_format((int)$range['orders'])], ['GMV (order value)', money($range['gmv'])], ['Commission kamaya', money($range['commission'])], ['Fee collected', money($collected)], ['Outstanding (all)', money($outstanding)]] as [$l, $v]): ?>
     <div class="rounded-2xl border border-slate-200 bg-white p-5"><p class="text-xs font-bold uppercase tracking-wider text-slate-500"><?= e($l) ?></p><p class="mt-2 text-2xl font-extrabold text-ink"><?= $v ?></p></div>
   <?php endforeach; ?>

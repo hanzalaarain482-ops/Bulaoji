@@ -24,7 +24,9 @@
  * Tables are created on first use (setting av_schema).
  */
 
-const AV_SCHEMA = 1;
+const AV_SCHEMA = 2;
+require_once __DIR__ . '/ai-verdict.php';
+
 const AV_BASE44_DEFAULT = 'https://nexus-burrowing-core-ai.base44.app/api/v1/chat';
 const AV_AGENT = 'bulao-ji-smart-ai';
 
@@ -37,7 +39,7 @@ const AV_STATUSES = [
     'docs_incomplete' => ['Documents Incomplete', 'bg-amber-100 text-amber-800', 'Required documents are missing or were rejected.'],
     'manual_review' => ['Manual Review Required', 'bg-orange-100 text-orange-800', 'Something does not match and a person must look at it.'],
     'official_pending' => ['Official Verification Pending', 'bg-sky-100 text-sky-800', 'Automatic checks passed. CNIC / police documents still need an official check by a reviewer.'],
-    'approved' => ['Approved', 'bg-emerald-600 text-white', 'Approved by an authorized reviewer.'],
+    'approved' => ['Approved', 'bg-emerald-600 text-white', 'Approved by a reviewer, or automatically when every check passed.'],
     'rejected' => ['Rejected by Authorized Reviewer', 'bg-slate-800 text-white', 'Rejected by an authorized reviewer.'],
 ];
 
@@ -195,6 +197,7 @@ function av_migrate(): void
             set_setting($k, $v);
         }
     }
+    av_verdict_migrate();
     set_setting('av_schema', (string)AV_SCHEMA);
     $done = true;
 }
@@ -502,6 +505,7 @@ function av_run(int $checkId, bool $network): ?array
     ]);
     av_audit('auto_check', $check, 'Automatic check: ' . av_label($auto) . ', ' . count($open) . ' open flag(s)' . ($network ? ', OCR ' . $ocr . ', AI ' . $ai : '') . '.', ['type' => 'system', 'name' => 'System']);
     av_after_status($check, $s, $auto, $open);
+    av_auto_decide($checkId, $open);
     return q_one('SELECT * FROM av_checks WHERE id = ?', [$checkId]);
 }
 

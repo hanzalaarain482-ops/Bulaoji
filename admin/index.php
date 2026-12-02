@@ -75,15 +75,15 @@ admin_header('Dashboard', 'dashboard');
       'warranty' => [$nfB['warranty'] ?? 0, 'warranty claims'], 'parts' => [$nfB['parts'] ?? 0, 'parts orders'], 'fraud' => [$nfB['fraud'] ?? 0, 'fraud alerts'],
       'whatsapp' => [$nfB['whatsapp'] ?? 0, 'WhatsApp messages'], 'amc' => [$nfB['amc'] ?? 0, 'AMC pending'], 'paylater' => [$nfB['paylater'] ?? 0, 'late qistein'],
   ], static fn($x) => $x[0] > 0); if ($alerts): ?>
-  <div class="mt-3 grid gap-2 sm:grid-cols-3 xl:grid-cols-6"><?php foreach ($alerts as $k => [$n, $l]): ?><a href="<?= e(url($nfL[$k]['page'])) ?>" class="rounded-xl bg-rose-50 p-3 text-center ring-1 ring-rose-200"><p class="text-2xl font-extrabold text-rose-700"><?= (int)$n ?></p><p class="text-[11px] font-bold uppercase text-rose-600"><?= e($l) ?></p></a><?php endforeach; ?></div>
+  <div class="mt-3 grid grid-cols-3 gap-2 xl:grid-cols-6"><?php foreach ($alerts as $k => [$n, $l]): ?><a href="<?= e(url($nfL[$k]['page'])) ?>" class="rounded-xl bg-rose-50 p-3 text-center ring-1 ring-rose-200"><p class="text-2xl font-extrabold text-rose-700"><?= (int)$n ?></p><p class="text-[11px] font-bold uppercase text-rose-600"><?= e($l) ?></p></a><?php endforeach; ?></div>
   <?php endif; ?>
 </div>
-<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="bj-stats grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
   <?php foreach ($kpi as [$label, $val, $icon, $link]): ?>
     <a href="<?= e(url($link)) ?>" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md"><div class="flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-wider text-slate-500"><?= e($label) ?></p><i class="fa-solid <?= $icon ?> text-slate-400"></i></div><p class="mt-2 text-3xl font-extrabold text-ink"><?= number_format($val) ?></p></a>
   <?php endforeach; ?>
 </div>
-<div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+<div class="bj-stats mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
   <?php foreach ($money as [$label, $val]): ?>
     <div class="rounded-2xl bg-ink p-5 text-white"><p class="text-xs font-bold uppercase tracking-wider text-brand-300"><?= e($label) ?></p><p class="mt-2 text-2xl font-extrabold"><?= money($val) ?></p></div>
   <?php endforeach; ?>

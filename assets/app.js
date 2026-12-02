@@ -107,7 +107,43 @@
       ringingCall = null; box.classList.add('hidden'); box.classList.remove('flex'); BJ.stopRing();
     }
   }
+
+  // ------------------------------------------------------------ Phones: tables become cards
+  // Each cell gets its column name as data-label; CSS (max-width 639px) shows one card per row.
+  BJ.stackTables = function (root) {
+    (root || document).querySelectorAll('table:not(.no-stack):not(.bj-fares):not(.bj-stack)').forEach(function (t) {
+      var rows = t.rows;
+      if (!rows.length) return;
+      var head = t.tHead && t.tHead.rows.length ? t.tHead.rows[t.tHead.rows.length - 1] : null;
+      if (!head) {
+        var r0 = rows[0];
+        if (r0.cells.length && [].every.call(r0.cells, function (c) { return c.tagName === 'TH'; })) { head = r0; r0.classList.add('bj-head'); }
+      }
+      if (!head || head.cells.length < 3) return; // small key/value tables stay as they are
+      var labels = [];
+      [].forEach.call(head.cells, function (c) { var span = c.colSpan || 1; for (var i = 0; i < span; i++) labels.push((c.textContent || '').trim()); });
+      [].forEach.call(rows, function (r) {
+        if (r === head || (r.parentNode && r.parentNode.tagName === 'THEAD')) return;
+        var col = 0, first = true;
+        [].forEach.call(r.cells, function (c) {
+          var lbl = labels[col] || '';
+          if (c.colSpan > 1 && r.cells.length === 1) { c.classList.add('bj-full'); }
+          else if (first && c.tagName === 'TD') { c.classList.add('bj-first'); first = false; }
+          else if (lbl) { c.setAttribute('data-label', lbl); }
+          else { c.classList.add('bj-full'); }
+          col += c.colSpan || 1;
+        });
+      });
+      t.classList.add('bj-stack');
+      // tablets / small laptops: a wide table scrolls sideways inside its card instead of pushing the page
+      var par = t.parentElement;
+      if (par && !/(auto|scroll)/.test(getComputedStyle(par).overflowX)) {
+        var w = document.createElement('div'); w.className = 'bj-scroll'; par.insertBefore(w, t); w.appendChild(t);
+      }
+    });
+  };
   document.addEventListener('DOMContentLoaded', function () {
+    try { BJ.stackTables(); } catch (e) {}
     var acc = document.getElementById('bj-call-accept'), rej = document.getElementById('bj-call-reject');
     if (acc) acc.onclick = function () { if (ringingCall) { BJ.stopRing(); location.href = BJ.url('call.php?go=1&id=' + ringingCall.id); } };
     if (rej) rej.onclick = function () {

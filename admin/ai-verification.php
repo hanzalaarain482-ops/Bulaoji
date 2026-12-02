@@ -21,10 +21,21 @@ if (is_post()) {
     csrf_check();
     $a = input('action');
     if ($a === 'settings' && $super) {
-        nf_save_settings(['av_dhash_distance' => 'int', 'av_min_px' => 'int', 'av_blur_min' => 'float', 'av_ip_limit' => 'int', 'av_police_months' => 'int', 'av_retention_days' => 'int', 'av_audit_days' => 'int', 'av_ai_on' => 'bool', 'av_notify_users' => 'bool', 'av_require_official' => 'bool']);
+        nf_save_settings(['av_dhash_distance' => 'int', 'av_min_px' => 'int', 'av_blur_min' => 'float', 'av_ip_limit' => 'int', 'av_police_months' => 'int', 'av_retention_days' => 'int', 'av_audit_days' => 'int', 'av_ai_on' => 'bool', 'av_notify_users' => 'bool']);
         set_setting('av_dhash_distance', (string)min(16, (int)setting('av_dhash_distance', 6)));
         av_audit('settings', null, 'Verification settings changed.');
         flash('ok', 'Settings saved.');
+        redirect('admin/ai-verification.php?tab=settings');
+    }
+    if ($a === 'auto_settings' && $super) {
+        $m = input('av_auto_mode');
+        set_setting('av_auto_mode', isset(AV_AUTO_MODES[$m]) ? $m : 'approve');
+        set_setting('av_auto_min_score', (string)max(50, min(100, input_int('av_auto_min_score') ?: 90)));
+        set_setting('av_auto_activate_tech', input('av_auto_activate_tech') === '1' ? '1' : '0');
+        set_setting('av_require_official', input('av_require_official') === '1' ? '1' : '0');
+        q('UPDATE av_checks SET needs_run = 1');
+        av_audit('settings', null, 'Automatic decisions: ' . av_auto_mode() . ', min score ' . setting('av_auto_min_score', '90') . ', activate technicians ' . setting('av_auto_activate_tech', '0') . ', official check needed ' . setting('av_require_official', '1') . '.');
+        flash('ok', 'Saved. All accounts will be checked again with the new rules in the next few minutes.');
         redirect('admin/ai-verification.php?tab=settings');
     }
     if ($a === 'ai_test' && $super) {
@@ -58,7 +69,7 @@ if (is_post()) {
                 flash('error', 'There are open high flags. Clear them or tick "I have looked at the open flags".');
                 break;
             }
-            q("UPDATE av_checks SET status = 'approved', decided_by = ?, decided_at = NOW(), decision_note = ? WHERE id = ?", [$me['id'], $note ?: null, $cid]);
+            q("UPDATE av_checks SET status = 'approved', decided_auto = 0, decided_by = ?, decided_at = NOW(), decision_note = ? WHERE id = ?", [$me['id'], $note ?: null, $cid]);
             av_audit('approved', $check, 'Approved by reviewer.' . ($note ? ' Note: ' . $note : ''));
             notify($check['subject_type'], (int)$check['subject_id'], 'Verification complete', 'Your account has been verified by our team.', $userLink);
             flash('ok', 'Approved.');
@@ -68,7 +79,7 @@ if (is_post()) {
                 flash('error', 'Write the reason for the rejection (the person will see it and can appeal).');
                 break;
             }
-            q("UPDATE av_checks SET status = 'rejected', decided_by = ?, decided_at = NOW(), decision_note = ? WHERE id = ?", [$me['id'], $note, $cid]);
+            q("UPDATE av_checks SET status = 'rejected', decided_auto = 0, decided_by = ?, decided_at = NOW(), decision_note = ? WHERE id = ?", [$me['id'], $note, $cid]);
             $applied = '';
             if (input('apply_account') === '1') {
                 if ($check['subject_type'] === 'technician') {
@@ -84,7 +95,7 @@ if (is_post()) {
             flash('ok', 'Rejected.' . $applied);
             break;
         case 'reopen':
-            q('UPDATE av_checks SET status = auto_status, decided_by = NULL, decided_at = NULL, decision_note = NULL, needs_run = 1 WHERE id = ?', [$cid]);
+            q('UPDATE av_checks SET status = auto_status, decided_auto = 2, decided_by = NULL, decided_at = NULL, decision_note = NULL, needs_run = 1 WHERE id = ?', [$cid]);
             av_audit('reopened', $check, 'Decision removed, back to the automatic status.' . ($note ? ' Note: ' . $note : ''));
             flash('ok', 'Decision removed.');
             break;
@@ -178,6 +189,34 @@ if ($id) {
     $isTech = $check['subject_type'] === 'technician';
     ?>
     <a href="<?= e(url('admin/ai-verification.php')) ?>" class="mb-4 inline-flex items-center gap-2 text-sm font-bold text-slate-600"><i class="fa-solid fa-arrow-left"></i> AI Verification Center</a>
+    <?php
+    $openFlags = array_values(array_filter($flags, static fn($f) => $f['state'] === 'open'));
+    $v = av_verdict($check, $openFlags);
+    $vt = ['approve' => ['bjv-ok', 'fa-circle-check', 'Recommended: Approve'], 'reject' => ['bjv-bad', 'fa-circle-xmark', 'Recommended: Reject'], 'review' => ['bjv-wait', 'fa-eye', 'Needs a person']][$v['decision']];
+    $icons = ['pass' => ['fa-circle-check', 'text-emerald-500'], 'fail' => ['fa-circle-xmark', 'text-rose-500'], 'warn' => ['fa-triangle-exclamation', 'text-amber-500'], 'skip' => ['fa-circle-minus', 'text-slate-300']];
+    $nPass = count(array_filter($v['checks'], static fn($c) => $c[0] === 'pass'));
+    ?>
+    <section class="bjv <?= $vt[0] ?> mb-5">
+      <div class="bjv-top">
+        <div class="bjv-score"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="3.2"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="<?= (int)$v['score'] ?> 100" transform="rotate(-90 18 18)"/></svg><span><b><?= (int)$v['score'] ?></b><small>/100</small></span></div>
+        <div class="min-w-0 flex-1">
+          <p class="bjv-kicker"><i class="fa-solid <?= $vt[1] ?>"></i> <?= e($vt[2]) ?> · <?= e(['high' => 'very sure', 'medium' => 'fairly sure', 'low' => 'not sure'][$v['confidence']]) ?></p>
+          <h2 class="bjv-head"><?= e($v['headline']) ?></h2>
+          <?php if (in_array($check['status'], ['approved', 'rejected'], true)): ?>
+            <p class="bjv-done"><i class="fa-solid fa-gavel"></i> Decision: <b><?= e($check['status'] === 'approved' ? 'Approved' : 'Rejected') ?></b> <?= (int)$check['decided_auto'] === 1 ? 'automatically by the system' : 'by ' . e($names[(int)$check['decided_by']] ?? 'a reviewer') ?><?= $check['decided_at'] ? ', ' . e(date('d M Y H:i', strtotime((string)$check['decided_at']))) : '' ?></p>
+          <?php elseif ($v['blockers'] && av_auto_mode() !== 'off'): ?>
+            <p class="bjv-done"><i class="fa-solid fa-hand"></i> Not approved automatically because: <?= e(implode(' ', $v['blockers'])) ?></p>
+          <?php endif; ?>
+        </div>
+      </div>
+      <?php if ($v['why']): ?>
+      <div class="bjv-why"><p class="bjv-label">Why</p><ul><?php foreach (array_slice($v['why'], 0, 5) as $w): ?><li><?= e($w) ?></li><?php endforeach; ?></ul></div>
+      <?php endif; ?>
+      <details class="bjv-checks" <?= $v['decision'] !== 'approve' ? 'open' : '' ?>>
+        <summary><span>What the system checked</span><span class="bjv-tally"><?= $nPass ?> of <?= count($v['checks']) ?> passed</span><i class="fa-solid fa-chevron-down"></i></summary>
+        <ul><?php foreach ($v['checks'] as [$st, $t, $d]): ?><li><i class="fa-solid <?= $icons[$st][0] ?> <?= $icons[$st][1] ?>"></i><span><b><?= e($t) ?></b><?php if ($d !== ''): ?><small><?= e($d) ?></small><?php endif; ?></span></li><?php endforeach; ?></ul>
+      </details>
+    </section>
     <div class="mb-6 grid gap-4 lg:grid-cols-3">
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -186,7 +225,7 @@ if ($id) {
             <h2 class="mt-1 text-2xl font-extrabold text-ink"><a class="underline decoration-slate-300" href="<?= e(url(av_subject_link($check))) ?>"><?= e($s['name'] ?? 'Deleted account') ?></a></h2>
             <?php if ($s): ?><p class="mt-1 text-sm text-slate-600"><?= e($s['phone']) ?><?= !empty($s['email']) ? ' · ' . e($s['email']) : '' ?><?php if ($isTech): ?> · CNIC <?= e(substr((string)$s['cnic'], 0, 5) . '-•••••••-' . substr((string)$s['cnic'], -1)) ?><?= !empty($s['father_name']) ? ' · s/o ' . e($s['father_name']) : '' ?><?= !empty($s['dob']) ? ' · born ' . e(date('d M Y', strtotime($s['dob']))) : '' ?><?php endif; ?> · account <?= e($s['status']) ?></p><?php endif; ?>
           </div>
-          <div class="text-right"><?= av_badge($check['status']) ?><?php if ($check['status'] !== $check['auto_status']): ?><p class="mt-1 text-xs text-slate-500">Automatic: <?= e(av_label($check['auto_status'])) ?></p><?php endif; ?><p class="mt-1 text-xs font-bold text-slate-500">Risk: <?= e(ucfirst($check['risk'])) ?> · <?= (int)$check['open_flags'] ?> open flag(s)</p></div>
+          <div class="text-right"><?= av_check_badge($check) ?><?php if ($check['status'] !== $check['auto_status']): ?><p class="mt-1 text-xs text-slate-500">Automatic: <?= e(av_label($check['auto_status'])) ?></p><?php endif; ?><p class="mt-1 text-xs font-bold text-slate-500">Risk: <?= e(ucfirst($check['risk'])) ?> · <?= (int)$check['open_flags'] ?> open flag(s)</p></div>
         </div>
         <div class="mt-4 rounded-xl bg-slate-50 p-4 text-sm"><p class="font-extrabold text-ink"><i class="fa-solid fa-route mr-1"></i> Recommended next action</p><p class="mt-1 text-slate-700"><?= e($check['next_action'] ?: '—') ?></p></div>
         <div class="mt-3 rounded-xl border border-violet-100 bg-violet-50/60 p-4 text-sm">
@@ -198,8 +237,8 @@ if ($id) {
       <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h3 class="font-extrabold text-ink">Reviewer decision</h3>
         <?php if (in_array($check['status'], ['approved', 'rejected'], true)): ?>
-          <p class="mt-2 text-sm text-slate-600"><?= e(av_label($check['status'])) ?> by <?= e($names[(int)$check['decided_by']] ?? 'admin #' . (int)$check['decided_by']) ?>, <?= e(date('d M Y H:i', strtotime((string)$check['decided_at']))) ?><?= $check['decision_note'] ? '<br>“' . e($check['decision_note']) . '”' : '' ?></p>
-          <form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button name="action" value="reopen" class="btn btn-light w-full">Remove decision</button></form>
+          <p class="mt-2 text-sm text-slate-600"><?= e($check['status'] === 'approved' ? 'Approved' : 'Rejected') ?> <?= (int)$check['decided_auto'] === 1 ? 'automatically by the system' : 'by ' . e($names[(int)$check['decided_by']] ?? 'admin #' . (int)$check['decided_by']) ?>, <?= e(date('d M Y H:i', strtotime((string)$check['decided_at']))) ?><?= $check['decision_note'] ? '<br>“' . e($check['decision_note']) . '”' : '' ?></p>
+          <form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><button name="action" value="reopen" class="btn btn-light w-full"><?= (int)$check['decided_auto'] === 1 ? 'Undo automatic decision' : 'Remove decision' ?></button></form>
         <?php else: ?>
           <form method="post" class="mt-3 space-y-2"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>">
             <textarea class="field" name="note" rows="2" placeholder="Note / reason (the person sees a rejection reason)"></textarea>
@@ -321,6 +360,25 @@ if ($tab === 'settings' && $super) {
     unset($_SESSION['av_test']);
     $ocr = av_ocr_provider();
     $key = av_cfg('base44_api_key', 'BULAOJI_BASE44_KEY') !== '';
+    $am = av_auto_mode();
+    admin_card_start('Automatic decisions');
+    ?>
+    <form method="post" class="space-y-4"><?= csrf_field() ?><input type="hidden" name="action" value="auto_settings">
+      <p class="text-sm text-slate-600">The system gives every account a score out of 100 and a reason in plain words. Choose what it may decide by itself. Doubtful accounts always go to a person, and every automatic decision can be undone in the report.</p>
+      <div class="grid gap-3 md:grid-cols-3">
+      <?php foreach (AV_AUTO_MODES as $k => [$l, $d]): ?>
+        <label class="bjv-opt"><input type="radio" name="av_auto_mode" value="<?= e($k) ?>" <?= $am === $k ? 'checked' : '' ?>><span><b><?= e($l) ?><?= $k === 'approve' ? ' <em>recommended</em>' : '' ?></b><small><?= e($d) ?></small></span></label>
+      <?php endforeach; ?>
+      </div>
+      <div class="grid gap-3 md:grid-cols-3">
+        <div><label class="label">Approve only from score</label><input class="field" type="number" min="50" max="100" name="av_auto_min_score" value="<?= (int)setting('av_auto_min_score', 90) ?>"><p class="mt-1 text-xs text-slate-500">Default 90. Higher = more careful.</p></div>
+        <label class="flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm"><input class="mt-1" type="checkbox" name="av_require_official" value="1" <?= setting('av_require_official', '1') === '1' ? 'checked' : '' ?>><span><b>Technicians need the official CNIC / police check</b><br><span class="text-xs text-slate-500">When ticked, technicians are never approved automatically before a person records the NADRA / police reference. Untick to let a matching CNIC card (OCR) be enough.</span></span></label>
+        <label class="flex items-start gap-2 rounded-xl border border-slate-200 p-3 text-sm"><input class="mt-1" type="checkbox" name="av_auto_activate_tech" value="1" <?= setting('av_auto_activate_tech', '0') === '1' ? 'checked' : '' ?>><span><b>Also open the technician's account</b><br><span class="text-xs text-slate-500">After an automatic approval the technician can go online at once (not when 3-step verification or the training test is still open).</span></span></label>
+      </div>
+      <button class="btn btn-dark">Save</button>
+    </form>
+    <?php
+    admin_card_end();
     admin_card_start('Connections');
     ?>
     <div class="grid gap-4 md:grid-cols-3 text-sm">
@@ -343,7 +401,6 @@ if ($tab === 'settings' && $super) {
         'av_audit_days' => ['Keep audit log (days)', 'int', 'Default 1095, minimum 365.'],
         'av_ai_on' => ['Use the Base44 agent for explanations', 'bool', ''],
         'av_notify_users' => ['Tell users when documents are missing', 'bool', ''],
-        'av_require_official' => ['Approval needs the official CNIC / police check', 'bool', ''],
     ]);
     admin_card_end();
     admin_footer();
@@ -392,7 +449,7 @@ $tiles = [
     ['Open corrections / appeals', $openReq, 'from users', $openReq ? 'bg-amber-50' : 'bg-white', ''],
 ];
 ?>
-<div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+<div class="bj-stats mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 <?php foreach ($tiles as [$l, $n, $sub, $cls, $st]): ?>
   <a <?= $st ? 'href="' . e(url('admin/ai-verification.php?status=' . $st)) . '"' : ($l === 'Open corrections / appeals' ? 'href="' . e(url('admin/ai-verification.php?tab=requests')) . '"' : '') ?> class="rounded-2xl <?= $cls ?> p-5 shadow-sm"><p class="text-xs font-bold uppercase <?= strpos($cls, 'text-white') !== false ? 'text-rose-100' : 'text-slate-500' ?>"><?= e($l) ?></p><p class="mt-1 text-3xl font-extrabold"><?= number_format((int)$n) ?></p><p class="text-xs <?= strpos($cls, 'text-white') !== false ? 'text-rose-100' : 'text-slate-400' ?>"><?= e($sub) ?></p></a>
 <?php endforeach; ?>
@@ -419,11 +476,11 @@ admin_card_start('City-wise and franchise-wise', $super ? '<form method="post" c
   <?= fr_city_select($citySel) ?>
   <input class="field !w-56 !py-2" name="q" value="<?= e($fq) ?>" placeholder="Name, phone or #id"><button class="btn btn-dark !py-2">Search</button>
 </form>
-<div class="overflow-x-auto"><table class="tbl"><tr><th>Account</th><th>City</th><th>Status</th><th>Risk</th><th>Flags</th><th>Source</th><th>Checked</th></tr>
+<div class="overflow-x-auto"><table class="tbl"><tr><th>Account</th><th>City</th><th>Status</th><th>System says</th><th>Flags</th><th>Source</th><th>Checked</th></tr>
 <?php foreach ($rows as $r): ?>
 <tr><td><a class="font-bold underline" href="<?= e(url('admin/ai-verification.php?id=' . $r['id'])) ?>"><?= e(av_subject_name($r)) ?></a><br><span class="text-xs text-slate-500"><?= e(ucfirst($r['subject_type'])) ?> #<?= (int)$r['subject_id'] ?></span></td>
 <td class="text-sm"><?= e(fr_city_name($r['city_id'] ? (int)$r['city_id'] : null) ?: '—') ?></td>
-<td><?= av_badge($r['status']) ?></td><td class="text-sm font-bold <?= $r['risk'] === 'high' ? 'text-rose-600' : ($r['risk'] === 'medium' ? 'text-amber-700' : 'text-slate-500') ?>"><?= e(ucfirst($r['risk'])) ?></td>
+<td><?= av_check_badge($r) ?></td><td><?= av_verdict_pill($r['verdict'], $r['score']) ?></td>
 <td><?= (int)$r['open_flags'] ?></td><td class="text-sm"><?= e($r['source']) ?></td><td class="text-xs text-slate-500"><?= $r['last_run_at'] ? e(time_ago($r['last_run_at'])) : 'waiting' ?></td></tr>
 <?php endforeach; ?>
 <?php if (!$rows): ?><tr><td colspan="7" class="text-slate-400">Nothing here.</td></tr><?php endif; ?>

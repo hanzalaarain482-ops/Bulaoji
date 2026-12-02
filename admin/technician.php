@@ -167,7 +167,7 @@ admin_header($t['name'], 'technicians');
 </div>
 <div>
 <?php if (av_on() && ($avc = q_one("SELECT * FROM av_checks WHERE subject_type = 'technician' AND subject_id = ?", [$id]))): ?>
-<a href="<?= e(url('admin/ai-verification.php?id=' . $avc['id'])) ?>" class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><i class="fa-solid fa-fingerprint text-2xl text-ink"></i><span class="flex-1"><span class="block text-xs font-bold uppercase text-slate-500">AI verification</span><span class="font-bold text-ink"><?= (int)$avc['open_flags'] ?> open flag(s) · risk <?= e($avc['risk']) ?> · official check <?= $avc['official_status'] === 'confirmed' ? 'recorded' : 'not recorded' ?></span></span><?= av_badge($avc['status']) ?><span class="text-sm font-bold underline">Open report</span></a>
+<a href="<?= e(url('admin/ai-verification.php?id=' . $avc['id'])) ?>" class="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><i class="fa-solid fa-fingerprint text-2xl text-ink"></i><span class="flex-1"><span class="block text-xs font-bold uppercase text-slate-500">AI verification</span><span class="font-bold text-ink"><?= (int)$avc['open_flags'] ?> open flag(s) · risk <?= e($avc['risk']) ?> · official check <?= $avc['official_status'] === 'confirmed' ? 'recorded' : 'not recorded' ?></span></span><?= av_verdict_pill($avc['verdict'] ?? null, $avc['score'] ?? null) ?> <?= av_check_badge($avc) ?><span class="text-sm font-bold underline">Open report</span></a>
 <?php endif; ?>
 <?php admin_card_start('Documents (' . count($docs) . ')'); ?>
   <div class="grid gap-4 sm:grid-cols-2">
