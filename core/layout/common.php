@@ -338,33 +338,52 @@ function admin_header(string $title, string $active = '', array $opt = []): void
         $groups['Developers'] = ['api-directory' => ['fa-code', 'API directory', 'admin/api-directory.php', $devPending, !dev_api_on()]];
     }
     ?>
-<body class="bj-admin bg-slate-100 text-slate-800 antialiased">
+<?php
+    // which group holds the open page (that group starts open, the others closed)
+    $activeGroup = '';
+    $totalBadge = 0;
+    foreach ($groups as $g => $items) {
+        foreach ($items as $key => $it) {
+            if ($active === $key || ($key === 'app-settings' && in_array($active, BJ_APP_SETTINGS_PAGES, true))) {
+                $activeGroup = $g;
+            }
+        }
+    }
+    $me = auth();
+    $meName = (string)($me['name'] ?? 'Admin');
+    ?>
+<body class="bj-admin bja antialiased">
+<div class="bja-back" id="bjaBack" onclick="bjaMenu(false)"></div>
 <div class="flex min-h-screen">
-  <aside id="aside" class="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-y-auto bg-ink text-slate-300 lg:flex">
-    <div class="flex items-center justify-between px-5 py-5"><a href="<?= e(url('admin/index.php')) ?>"><?= bj_logo('text-lg', true) ?></a><button class="lg:hidden" onclick="document.getElementById('aside').classList.add('hidden')" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>
-    <nav class="flex-1 space-y-5 px-3 pb-8">
-      <?php foreach ($groups as $group => $items): ?>
-        <div>
-          <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500"><?= e($group) ?></p>
+  <aside id="aside" class="bja-side" aria-label="Admin menu">
+    <div class="bja-brand"><a href="<?= e(url('admin/index.php')) ?>"><?= bj_logo('text-lg', true) ?></a><button class="bja-x" onclick="bjaMenu(false)" aria-label="Close menu"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="bja-find"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="Find a page…" oninput="bjaFind(this.value)" aria-label="Find a page"></div>
+    <nav class="bja-nav" id="bjaNav">
+      <?php $gi = 0; foreach ($groups as $group => $items): $gBadge = 0; foreach ($items as $it) { $gBadge += (int)$it[3]; } $first = $gi++ === 0; ?>
+        <details class="bja-grp" <?= $first || $group === $activeGroup ? 'open' : '' ?>>
+          <summary><span><?= e($group) ?></span><?php if ($gBadge > 0 && $group !== $activeGroup && !$first): ?><b class="bja-dot"><?= $gBadge ?></b><?php endif; ?><i class="fa-solid fa-chevron-down"></i></summary>
           <?php foreach ($items as $key => $it): [$icon, $label, $href, $badge] = $it; $off = !empty($it[4]); $isActive = $active === $key || ($key === 'app-settings' && in_array($active, BJ_APP_SETTINGS_PAGES, true)); ?>
-            <a href="<?= e(url($href)) ?>" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold <?= $isActive ? 'bg-brand-400 text-ink' : 'hover:bg-white/10 hover:text-white' ?> <?= $off && !$isActive ? 'opacity-50' : '' ?>">
-              <i class="<?= strpos($icon, 'fa-brands') === 0 ? $icon : 'fa-solid ' . $icon ?> w-5 text-center"></i><span class="flex-1"><?= e($label) ?></span><?php if ($off): ?><span class="text-[9px] font-extrabold uppercase tracking-wider text-slate-500">off</span><?php endif; ?>
-              <?php if ($badge > 0): ?><span class="rounded-full bg-rose-500 px-2 text-[11px] font-bold text-white"><?= $badge ?></span><?php endif; ?>
+            <a href="<?= e(url($href)) ?>" class="bja-link <?= $isActive ? 'is-active' : '' ?> <?= $off && !$isActive ? 'is-off' : '' ?>" data-q="<?= e(mb_strtolower($label . ' ' . $group)) ?>">
+              <i class="<?= strpos($icon, 'fa-brands') === 0 ? $icon : 'fa-solid ' . $icon ?>"></i><span><?= e($label) ?></span><?php if ($off): ?><em>off</em><?php endif; ?><?php if ($badge > 0): ?><b><?= $badge ?></b><?php endif; ?>
             </a>
           <?php endforeach; ?>
-        </div>
+        </details>
       <?php endforeach; ?>
     </nav>
+    <a class="bja-me" href="<?= e(url('admin/profile.php')) ?>"><span class="bja-av"><?= e(mb_strtoupper(mb_substr($meName, 0, 1))) ?></span><span class="min-w-0 flex-1"><b><?= e($meName) ?></b><small>Admin · my profile</small></span><i class="fa-solid fa-chevron-right"></i></a>
   </aside>
-  <div class="flex min-w-0 flex-1 flex-col lg:ml-64">
-    <header class="sticky top-0 z-30 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 lg:px-8">
-      <button class="grid h-10 w-10 place-items-center rounded-xl bg-slate-100 lg:hidden" onclick="document.getElementById('aside').classList.remove('hidden');document.getElementById('aside').classList.add('flex')" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
-      <h1 class="flex-1 truncate text-lg font-extrabold text-ink"><?= e($title) ?></h1>
-      <a href="<?= e(url('index.php')) ?>" target="_blank" class="hidden rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:block"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>View site</a>
-      <a href="<?= e(url('admin/profile.php')) ?>" class="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"><i class="fa-solid fa-user-shield mr-1"></i><?= e(auth()['name'] ?? 'Admin') ?></a>
-      <a href="<?= e(url('logout.php')) ?>" class="rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50"><i class="fa-solid fa-right-from-bracket"></i></a>
+  <div class="bja-body">
+    <header class="bja-top">
+      <button class="bja-menu" onclick="bjaMenu(true)" aria-label="Menu"><i class="fa-solid fa-bars-staggered"></i></button>
+      <div class="min-w-0 flex-1">
+        <?php if ($activeGroup !== ''): ?><p class="bja-crumb"><?= e($activeGroup) ?></p><?php endif; ?>
+        <h1 class="bja-title"><?= e($title) ?></h1>
+      </div>
+      <a href="<?= e(url('index.php')) ?>" target="_blank" class="bja-icon" title="View site" aria-label="View site"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+      <a href="<?= e(url('admin/profile.php')) ?>" class="bja-chip" title="My profile"><span class="bja-av sm"><?= e(mb_strtoupper(mb_substr($meName, 0, 1))) ?></span><span class="hidden sm:inline"><?= e($meName) ?></span></a>
+      <a href="<?= e(url('logout.php')) ?>" class="bja-icon danger" title="Log out" aria-label="Log out"><i class="fa-solid fa-right-from-bracket"></i></a>
     </header>
-    <main class="flex-1 p-4 lg:p-8">
+    <main class="bja-main">
       <?php bj_flashes(); ?>
     <?php
 }
@@ -375,6 +394,24 @@ function admin_footer(array $opt = []): void
     </main>
   </div>
 </div>
+<nav class="bja-tabs" aria-label="Quick menu">
+  <?php foreach ([['admin/index.php', 'fa-house', 'Home'], ['admin/bookings.php', 'fa-list-check', 'Orders'], ['admin/technicians.php', 'fa-screwdriver-wrench', 'Technicians'], ['admin/app-features.php', 'fa-wand-magic-sparkles', 'Features']] as [$h, $i, $l]): ?>
+    <a href="<?= e(url($h)) ?>" class="<?= strpos((string)($_SERVER['SCRIPT_NAME'] ?? ''), $h) !== false ? 'is-active' : '' ?>"><i class="fa-solid <?= $i ?>"></i><span><?= $l ?></span></a>
+  <?php endforeach; ?>
+  <button type="button" onclick="bjaMenu(true)"><i class="fa-solid fa-bars"></i><span>Menu</span></button>
+</nav>
+<script>
+function bjaMenu(open) { document.getElementById('aside').classList.toggle('is-open', open); document.getElementById('bjaBack').classList.toggle('is-open', open); document.body.style.overflow = open ? 'hidden' : ''; }
+function bjaFind(v) {
+  v = (v || '').toLowerCase().trim();
+  document.querySelectorAll('#bjaNav .bja-grp').forEach(function (g) {
+    var n = 0;
+    g.querySelectorAll('.bja-link').forEach(function (a) { var ok = !v || a.dataset.q.indexOf(v) !== -1; a.style.display = ok ? '' : 'none'; if (ok) n++; });
+    g.style.display = n ? '' : 'none';
+    if (v && n) g.open = true;
+  });
+}
+</script>
 <div id="bj-toasts" class="pointer-events-none fixed right-4 top-4 z-[60] w-80 space-y-2"></div>
 <?php bj_js_config(); ?>
 <?= $opt['scripts'] ?? '' ?>
@@ -385,11 +422,11 @@ function admin_footer(array $opt = []): void
 
 function admin_card_start(string $title = '', string $right = ''): void
 {
-    echo '<section class="mb-6 rounded-2xl border border-slate-200 bg-white shadow-sm">';
+    echo '<section class="bja-card mb-6 rounded-2xl border border-slate-200 bg-white shadow-sm">';
     if ($title !== '') {
-        echo '<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><h2 class="font-extrabold text-ink">' . e($title) . '</h2><div>' . $right . '</div></div>';
+        echo '<div class="bja-card-h flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4"><h2 class="font-extrabold text-ink">' . e($title) . '</h2><div>' . $right . '</div></div>';
     }
-    echo '<div class="p-5">';
+    echo '<div class="bja-card-b p-5">';
 }
 
 function admin_card_end(): void

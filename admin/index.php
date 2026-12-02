@@ -49,47 +49,51 @@ admin_header('Dashboard', 'dashboard');
 <?php foreach ($openSos as $s): ?>
   <a href="<?= e(url('admin/sos.php')) ?>" class="mb-3 flex items-center gap-3 rounded-2xl bg-rose-600 p-4 font-extrabold text-white shadow-lg"><i class="fa-solid fa-triangle-exclamation text-2xl"></i><span class="flex-1">SOS! <?= e(ucfirst($s['user_type'])) ?> #<?= (int)$s['user_id'] ?><?= $s['booking_id'] ? ' · order #' . (int)$s['booking_id'] : '' ?> · <?= e(time_ago($s['created_at'])) ?></span><span class="rounded-xl bg-white px-3 py-1.5 text-sm text-rose-700">View</span></a>
 <?php endforeach; ?>
-<div class="mb-4 grid gap-4 lg:grid-cols-2">
-  <div class="rounded-2xl border-2 <?= $testing ? 'border-amber-400 bg-amber-50' : 'border-emerald-400 bg-emerald-50' ?> p-5">
-    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">App mode</p>
-    <p class="mt-1 text-xl font-extrabold text-ink"><?= $testing ? '🧪 Testing mode' : '✅ Live mode' ?></p>
-    <p class="mt-1 text-sm text-slate-600"><?= $testing ? 'Every request goes to every online technician (any city, any service). The OTP shows on screen if SMS is not set up.' : 'Requests go only to technicians nearby (' . (int)setting('search_radius_km', 15) . ' km) for the same service.' ?></p>
-    <?php if ($isSuper): ?><form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="mode"><input type="hidden" name="mode" value="<?= $testing ? 'live' : 'testing' ?>"><button class="btn <?= $testing ? 'btn-green' : 'btn-dark' ?> !py-2"><?= $testing ? 'Turn on live mode' : 'Turn on testing mode' ?></button></form><?php endif; ?>
+<?php [$sm, $sl] = surge_now(24.86, 67.0); $rainOn = setting('surge_rain_on', '0') === '1';
+$hr = (int)date('G'); $greet = $hr < 12 ? 'Good morning' : ($hr < 17 ? 'Good afternoon' : 'Good evening'); ?>
+<div class="bjd-hero mb-4">
+  <div style="position:relative;z-index:1">
+    <p><?= e(date('l, d M Y')) ?></p>
+    <h2><?= e($greet) ?>, <?= e(explode(' ', (string)($me['name'] ?? 'Admin'))[0]) ?> 👋</h2>
+    <p class="mt-1"><?= $testing ? 'Testing mode: every request goes to every online technician.' : 'Live mode: requests go to technicians within ' . (int)setting('search_radius_km', 15) . ' km.' ?> <?= $sm > 1 ? 'Surge: ' . e($sl) . '.' : 'Normal fare.' ?></p>
   </div>
-  <div class="rounded-2xl border-2 <?= setting('surge_rain_on', '0') === '1' ? 'border-sky-400 bg-sky-50' : 'border-slate-200 bg-white' ?> p-5">
-    <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Surge pricing</p>
-    <?php [$sm, $sl] = surge_now(24.86, 67.0); ?>
-    <p class="mt-1 text-xl font-extrabold text-ink"><?= $sm > 1 ? '⚡ ' . e($sl) : 'Normal fare (1x)' ?></p>
-    <p class="mt-1 text-sm text-slate-600">Night <?= (int)setting('surge_night_start', 23) ?>:00 to <?= (int)setting('surge_night_end', 6) ?>:00 <?= e(setting('surge_night_multiplier', 1.2)) ?>x. In rain <?= e(setting('surge_rain_multiplier', 1.5)) ?>x.</p>
-    <form method="post" class="mt-3"><?= csrf_field() ?><input type="hidden" name="action" value="rain"><button class="btn btn-light !py-2"><i class="fa-solid fa-cloud-rain"></i> Rain mode <?= setting('surge_rain_on', '0') === '1' ? 'OFF' : 'ON' ?> </button></form>
+  <div class="bjd-pills">
+    <?php if ($isSuper): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="mode"><input type="hidden" name="mode" value="<?= $testing ? 'live' : 'testing' ?>"><button class="bjd-pill <?= $testing ? 'test' : 'live' ?>" title="Tap to switch"><i class="fa-solid <?= $testing ? 'fa-flask' : 'fa-circle-check' ?>"></i><?= $testing ? 'Testing mode' : 'Live mode' ?> <span style="opacity:.7">· switch</span></button></form>
+    <?php else: ?><span class="bjd-pill <?= $testing ? 'test' : 'live' ?>"><i class="fa-solid <?= $testing ? 'fa-flask' : 'fa-circle-check' ?>"></i><?= $testing ? 'Testing mode' : 'Live mode' ?></span><?php endif; ?>
+    <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="rain"><button class="bjd-pill <?= $rainOn ? 'rain' : '' ?>"><i class="fa-solid fa-cloud-rain"></i>Rain fare <?= $rainOn ? 'ON (' . e(setting('surge_rain_multiplier', 1.5)) . 'x)' : 'OFF' ?></button></form>
+    <a class="bjd-pill" href="<?= e(url('admin/bookings.php')) ?>"><i class="fa-solid fa-list-check"></i>Orders</a>
+    <a class="bjd-pill" href="<?= e(url('admin/app-features.php')) ?>"><i class="fa-solid fa-toggle-on"></i>Features</a>
   </div>
 </div>
-<?php $nfOn = array_filter(array_keys(nf_list()), 'feature_on'); $nfB = nf_badges(); $nfL = nf_list(); ?>
-<div class="mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-  <div class="flex flex-wrap items-center justify-between gap-2"><p class="font-extrabold text-ink"><i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i> New Features: <?= count($nfOn) ?>/<?= count($nfL) ?> live</p><a href="<?= e(url('admin/app-features.php')) ?>" class="btn btn-light !py-1.5 text-sm">Turn on/off</a></div>
-  <div class="mt-3 flex flex-wrap gap-2">
-    <?php foreach ($nfL as $k => $f): if (!feature_on($k)) continue; ?><a href="<?= e(url($f['page'])) ?>" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200"><i class="fa-<?= !empty($f['brand']) ? 'brands' : 'solid' ?> <?= $f['icon'] ?>"></i><?= e($f['title']) ?><?php if (!empty($nfB[$k])): ?><span class="rounded-full bg-rose-500 px-1.5 text-white"><?= (int)$nfB[$k] ?></span><?php endif; ?></a><?php endforeach; ?>
-    <?php if (!$nfOn): ?><p class="text-sm text-slate-500">No new feature is ON yet. Turn on whatever you want with "Turn on/off".</p><?php endif; ?>
-  </div>
-  <?php $alerts = array_filter([
-      'warranty' => [$nfB['warranty'] ?? 0, 'warranty claims'], 'parts' => [$nfB['parts'] ?? 0, 'parts orders'], 'fraud' => [$nfB['fraud'] ?? 0, 'fraud alerts'],
-      'whatsapp' => [$nfB['whatsapp'] ?? 0, 'WhatsApp messages'], 'amc' => [$nfB['amc'] ?? 0, 'AMC pending'], 'paylater' => [$nfB['paylater'] ?? 0, 'late qistein'],
-  ], static fn($x) => $x[0] > 0); if ($alerts): ?>
-  <div class="mt-3 grid grid-cols-3 gap-2 xl:grid-cols-6"><?php foreach ($alerts as $k => [$n, $l]): ?><a href="<?= e(url($nfL[$k]['page'])) ?>" class="rounded-xl bg-rose-50 p-3 text-center ring-1 ring-rose-200"><p class="text-2xl font-extrabold text-rose-700"><?= (int)$n ?></p><p class="text-[11px] font-bold uppercase text-rose-600"><?= e($l) ?></p></a><?php endforeach; ?></div>
-  <?php endif; ?>
-</div>
-<div class="bj-stats grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-  <?php foreach ($kpi as [$label, $val, $icon, $link]): ?>
-    <a href="<?= e(url($link)) ?>" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md"><div class="flex items-center justify-between"><p class="text-xs font-bold uppercase tracking-wider text-slate-500"><?= e($label) ?></p><i class="fa-solid <?= $icon ?> text-slate-400"></i></div><p class="mt-2 text-3xl font-extrabold text-ink"><?= number_format($val) ?></p></a>
+<?php $kc = [['#eef2ff','#4338ca'], ['#ecfdf5','#059669'], ['#fff7ed','#ea580c'], ['#fdf2f8','#db2777']]; ?>
+<div class="bjd-kpis">
+  <?php foreach ($kpi as $i => [$label, $val, $icon, $link]): ?>
+    <a href="<?= e(url($link)) ?>" class="bjd-kpi"><span class="ic" style="background:<?= $kc[$i][0] ?>;color:<?= $kc[$i][1] ?>"><i class="fa-solid <?= $icon ?>"></i></span><p class="n"><?= number_format($val) ?></p><p class="l"><?= e($label) ?></p></a>
   <?php endforeach; ?>
 </div>
-<div class="bj-stats mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-  <?php foreach ($money as [$label, $val]): ?>
-    <div class="rounded-2xl bg-ink p-5 text-white"><p class="text-xs font-bold uppercase tracking-wider text-brand-300"><?= e($label) ?></p><p class="mt-2 text-2xl font-extrabold"><?= money($val) ?></p></div>
-  <?php endforeach; ?>
+<div class="bjd-money mt-4">
+  <?php foreach ($money as [$label, $val]): ?><div><p class="l"><?= e($label) ?></p><p class="n"><?= money($val) ?></p></div><?php endforeach; ?>
 </div>
-<?php if ($suspended): ?><a href="<?= e(url('admin/finance.php')) ?>" class="mt-4 block rounded-2xl bg-rose-50 p-4 text-sm font-bold text-rose-700 ring-1 ring-rose-200"><i class="fa-solid fa-ban mr-1"></i> <?= $suspended ?> technicians suspended for not paying the fee →</a><?php endif; ?>
-
+<?php $nfOn = array_filter(array_keys(nf_list()), 'feature_on'); $nfB = nf_badges(); $nfL = nf_list();
+$todo = [];
+if ($pendingTechs) $todo[] = ['fa-user-check', '#eef2ff', '#4338ca', 'Technicians waiting for approval', 'Check documents and approve', count($pendingTechs) . (count($pendingTechs) >= 5 ? '+' : ''), 'admin/technicians.php?status=pending'];
+if ($pendingPays) $todo[] = ['fa-money-bill-wave', '#ecfdf5', '#059669', 'Fee payments to approve', 'Technicians sent their fee', count($pendingPays) . (count($pendingPays) >= 5 ? '+' : ''), 'admin/finance.php'];
+if ($suspended) $todo[] = ['fa-ban', '#fff1f2', '#e11d48', 'Technicians suspended', 'They did not pay the fee', $suspended, 'admin/finance.php'];
+foreach (['warranty' => 'Warranty claims', 'parts' => 'Parts orders', 'fraud' => 'Fraud alerts', 'whatsapp' => 'WhatsApp messages', 'amc' => 'AMC pending', 'paylater' => 'Late instalments'] as $k => $l) {
+    if (!empty($nfB[$k]) && isset($nfL[$k])) $todo[] = [$nfL[$k]['icon'], '#fff7ed', '#ea580c', $l, $nfL[$k]['title'], (int)$nfB[$k], $nfL[$k]['page']];
+} ?>
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+  <?php admin_card_start('Needs your attention'); ?>
+    <?php if (!$todo): ?><p class="py-2 text-sm text-slate-500">All clear. Nothing is waiting for you 🎉</p><?php endif; ?>
+    <?php foreach ($todo as [$ic, $bg, $fg, $t, $s, $n, $link]): ?><a class="bjd-todo" href="<?= e(url($link)) ?>"><span class="ic" style="background:<?= $bg ?>;color:<?= $fg ?>"><i class="fa-solid <?= e($ic) ?>"></i></span><span class="min-w-0 flex-1"><b><?= e($t) ?></b><small><?= e($s) ?></small></span><span class="cnt"><?= e((string)$n) ?></span></a><?php endforeach; ?>
+  <?php admin_card_end(); ?>
+  <?php admin_card_start('Features that are ON (' . count($nfOn) . '/' . count($nfL) . ')', '<a class="text-sm font-bold text-ink underline" href="' . e(url('admin/app-features.php')) . '">Manage</a>'); ?>
+    <div class="flex flex-wrap gap-2">
+    <?php foreach ($nfL as $k => $f): if (!feature_on($k)) continue; ?><a href="<?= e(url($f['page'])) ?>" class="inline-flex items-center gap-1.5 rounded-full bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200 hover:bg-indigo-50"><i class="fa-<?= !empty($f['brand']) ? 'brands' : 'solid' ?> <?= $f['icon'] ?> text-indigo-500"></i><?= e($f['title']) ?></a><?php endforeach; ?>
+    <?php if (!$nfOn): ?><p class="text-sm text-slate-500">No extra feature is ON yet.</p><?php endif; ?>
+    </div>
+  <?php admin_card_end(); ?>
+</div>
 <div class="mt-6 grid gap-6 xl:grid-cols-[1.6fr_1fr]">
   <?php admin_card_start('Platform commission, last 14 days'); ?>
     <div class="flex h-48 items-end gap-[2px]" role="img" aria-label="Daily commission bar chart">
