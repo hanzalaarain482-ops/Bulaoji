@@ -10,15 +10,17 @@ $msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $cur = is_file($cfg) ? (require $cfg) : [];
     if (!is_array($cur)) { $cur = []; }
-    $set = [];
+    $set = []; $bad = [];
     foreach ($fields as $k => $l) {
-        $v = trim((string)($_POST[$k] ?? ''));
-        if ($v !== '' && preg_match('/^[A-Za-z0-9_\-\.]{8,300}$/', $v)) { $cur[$k] = $v; $set[] = $k; }
+        $raw = (string)($_POST[$k] ?? '');
+        $v = preg_replace('/[^\x21-\x7E]/', '', $raw); // drop spaces, new lines and invisible characters from copy-paste
+        if (preg_match('/^[A-Za-z0-9_\-\.:\/+=]{8,300}$/', $v)) { $cur[$k] = $v; $set[] = $k; }
+        elseif ($raw !== '') { $bad[] = $l . ': received ' . strlen($v) . ' characters, starting "' . htmlspecialchars(substr($v, 0, 4)) . '"'; }
     }
     if (isset($cur['google_vision_key']) && $cur['google_vision_key'] !== '' && empty($cur['ocr_provider'])) { $cur['ocr_provider'] = 'google'; }
     elseif (isset($cur['ocrspace_key']) && $cur['ocrspace_key'] !== '' && empty($cur['ocr_provider'])) { $cur['ocr_provider'] = 'ocrspace'; }
     if (!$set) {
-        $msg = 'Nothing saved: paste at least one key (letters, numbers, - _ . only).';
+        $msg = $bad ? 'Nothing saved. ' . implode('; ', $bad) : 'Nothing saved: the boxes were empty. Paste the key and press Save keys.';
     } else {
         @copy($cfg, dirname(__DIR__) . '/storage/config.local.backup-' . date('Ymd-His') . '.php');
         $out = "<?php\n// BulaoJi local configuration (kept out of git and blocked from the web).\nreturn " . var_export($cur, true) . ";\n";
@@ -43,7 +45,7 @@ $have = is_file($cfg) ? (require $cfg) : [];
 <form method="post">
 <?php foreach ($fields as $k => $l): ?>
 <label style="display:block;margin-top:14px;font-weight:600"><?= htmlspecialchars($l) ?> <?= !empty($have[$k]) ? '<span style="color:green">(already set)</span>' : '' ?></label>
-<input name="<?= $k ?>" type="password" autocomplete="off" style="width:100%;padding:10px;font-size:16px;margin-top:4px">
+<input name="<?= $k ?>" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;padding:10px;font-size:16px;margin-top:4px">
 <?php endforeach; ?>
 <button style="margin-top:18px;padding:12px 18px;font-size:16px">Save keys</button>
 </form></div>
