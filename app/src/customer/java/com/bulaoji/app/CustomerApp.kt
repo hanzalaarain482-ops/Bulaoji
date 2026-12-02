@@ -510,44 +510,6 @@ fun RideScreen(id: Int, nav: Nav<CS>) {
 }
 
 @Composable
-fun StatusCard(s: JSONObject) {
-    val status = s.str("status")
-    val (icon, tone) = when (status) {
-        "searching" -> Icons.Filled.TravelExplore to Tone(C.Amber, C.AmberBg)
-        "booked" -> Icons.Filled.EventAvailable to Tone(C.Blue, C.BlueBg)
-        "accepted" -> Icons.Filled.DirectionsRun to Tone(C.Blue, C.BlueBg)
-        "arrived" -> Icons.Filled.WhereToVote to Tone(C.Green, C.GreenBg)
-        "in_progress" -> Icons.Filled.Handyman to Tone(C.Indigo, Color(0xFFEEF2FF))
-        "completed" -> Icons.Filled.CheckCircle to Tone(C.Green, C.GreenBg)
-        else -> Icons.Filled.Cancel to Tone(C.Red, C.RedBg)
-    }
-    val steps = listOf("accepted" to "Coming", "arrived" to "Arrived", "in_progress" to "Working", "completed" to "Done")
-    val idx = steps.indexOfFirst { it.first == status }
-    BjCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(icon, tone, 48)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(s.str("status_label"), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = C.Ink)
-                s.strOrNull("scheduled_label")?.let { Text("Scheduled: $it", color = C.Muted, fontSize = 13.sp) }
-                if (s.optBoolean("emergency")) Text("Emergency order", color = C.Red, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            }
-        }
-        if (idx >= 0) {
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                steps.forEachIndexed { i, (_, l) ->
-                    Column(Modifier.weight(1f)) {
-                        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(if (i <= idx) C.Green else C.Line))
-                        Text(l, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (i <= idx) C.Ink else C.Soft, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun OfferCard(o: JSONObject, busy: Boolean, onAccept: () -> Unit, onCounter: () -> Unit, onReject: () -> Unit) {
     BjCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
