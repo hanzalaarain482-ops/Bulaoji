@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 jobs:
-  customer:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,16 +21,16 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-35" "build-tools;35.0.0" >/dev/null
-      - name: Build customer debug APK
-        run: gradle :app:assembleCustomerDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BulaoJi-Customer-debug
-          path: app/build/outputs/apk/customer/debug/*.apk
-      - name: Publish APK to branch native-apps-apk
+      - name: Build the three debug APKs
+        run: gradle :app:assembleCustomerDebug :app:assemblePartnerDebug :app:assembleAdminDebug --no-daemon
+      - name: Make one zip and publish to branch native-apps-apk
         run: |
-          mkdir -p $RUNNER_TEMP/apk && cp app/build/outputs/apk/customer/debug/*.apk $RUNNER_TEMP/apk/
-          cd $RUNNER_TEMP/apk && git init -q -b native-apps-apk
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com add *.apk
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Debug APK from ${GITHUB_SHA::7}"
+          OUT=$RUNNER_TEMP/out; mkdir -p $OUT
+          cp app/build/outputs/apk/customer/debug/app-customer-debug.apk $OUT/BulaoJi-Customer.apk
+          cp app/build/outputs/apk/partner/debug/app-partner-debug.apk $OUT/BulaoJi-Partner.apk
+          cp app/build/outputs/apk/admin/debug/app-admin-debug.apk $OUT/BulaoJi-Admin.apk
+          (cd $OUT && zip -q -j BulaoJi-Apps.zip BulaoJi-Customer.apk BulaoJi-Partner.apk BulaoJi-Admin.apk && ls -la)
+          cd $OUT && git init -q -b native-apps-apk
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add *.apk *.zip
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Debug APKs and zip from ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" native-apps-apk
