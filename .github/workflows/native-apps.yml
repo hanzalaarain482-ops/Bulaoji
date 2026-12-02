@@ -4,7 +4,7 @@ on:
     branches: [native-apps]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   customer:
     runs-on: ubuntu-latest
@@ -27,3 +27,10 @@ jobs:
         with:
           name: BulaoJi-Customer-debug
           path: app/build/outputs/apk/customer/debug/*.apk
+      - name: Publish APK to branch native-apps-apk
+        run: |
+          mkdir -p $RUNNER_TEMP/apk && cp app/build/outputs/apk/customer/debug/*.apk $RUNNER_TEMP/apk/
+          cd $RUNNER_TEMP/apk && git init -q -b native-apps-apk
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add *.apk
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "Debug APK from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" native-apps-apk
