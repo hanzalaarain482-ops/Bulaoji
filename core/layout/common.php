@@ -301,6 +301,7 @@ function admin_header(string $title, string $active = '', array $opt = []): void
         'Setup' => [
             'app-features' => ['fa-wand-magic-sparkles', 'App Features', 'admin/app-features.php', 0],
             'app-settings' => ['fa-gear', 'App Settings', 'admin/app-settings.php', 0],
+            'versions' => ['fa-code-branch', 'Versions', 'admin/versions.php', 0],
         ],
         'Technician Features' => [
             'technician-features' => ['fa-toolbox', 'Technician Features', 'admin/technician-features.php', 0],
