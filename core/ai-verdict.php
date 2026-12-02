@@ -115,20 +115,23 @@ function av_verdict(array $check, array $open): array
         if ($has('doc_expired') || $has('doc_old')) {
             $add('fail', 'A document seems expired or too old', $first('doc_expired') ?: $first('doc_old'));
         }
-        $mismatch = $has('cnic_mismatch') || $has('name_mismatch') || $has('dob_mismatch');
+        if ($has('card_cnic_reused')) {
+            $add('fail', 'The uploaded CNIC card belongs to another account', $first('card_cnic_reused'));
+        }
+        $mismatch = $has('cnic_mismatch') || $has('name_mismatch') || $has('dob_mismatch') || $has('father_mismatch') || $has('card_dates');
         if ($mismatch) {
-            $add('fail', 'Text on the CNIC does not match the form', $first('cnic_mismatch') ?: ($first('name_mismatch') ?: $first('dob_mismatch')));
+            $add('fail', 'Text on the CNIC does not match the form', $first('cnic_mismatch') ?: ($first('name_mismatch') ?: ($first('dob_mismatch') ?: ($first('father_mismatch') ?: $first('card_dates')))));
         } elseif ($has('ocr_unreadable')) {
             $add('warn', 'The CNIC text could not be read', $first('ocr_unreadable'));
         }
     }
     $ocrOk = false;
     if ($isTech) {
-        $ocrOk = in_array($check['ocr_status'], ['done', 'partial'], true) && !($has('cnic_mismatch') || $has('name_mismatch') || $has('dob_mismatch') || $has('ocr_unreadable'))
+        $ocrOk = in_array($check['ocr_status'], ['done', 'partial'], true) && !($has('cnic_mismatch') || $has('name_mismatch') || $has('dob_mismatch') || $has('father_mismatch') || $has('card_dates') || $has('card_cnic_reused') || $has('ocr_unreadable'))
             && (int)q_val("SELECT COUNT(*) FROM av_files WHERE subject_type = 'technician' AND subject_id = ? AND doc_type = 'cnic_front' AND ocr_status = 'done'", [$check['subject_id']]) > 0;
         if ($ocrOk) {
-            $add('pass', 'CNIC card was read by OCR: number, name and birth date match the form');
-        } elseif (!$has('cnic_mismatch') && !$has('name_mismatch') && !$has('dob_mismatch') && !$has('ocr_unreadable')) {
+            $add('pass', 'CNIC card was read by OCR: number, name, father\'s name and birth date match the form, and the issue / expiry dates are valid');
+        } elseif (!$has('cnic_mismatch') && !$has('name_mismatch') && !$has('dob_mismatch') && !$has('father_mismatch') && !$has('card_dates') && !$has('card_cnic_reused') && !$has('ocr_unreadable')) {
             $add('skip', 'CNIC card text not checked by machine', ['no_key' => 'OCR is not set up yet, so the CNIC card text was not read.', 'no_consent' => 'The technician did not allow reading the documents.', 'error' => 'Reading failed. Try "Re-verify".'][$check['ocr_status']] ?? 'Not read yet.');
         }
     }
@@ -159,7 +162,7 @@ function av_verdict(array $check, array $open): array
 
     // ---- decision
     $hasOlder = static fn(string $code): bool => !empty(array_filter($by[$code] ?? [], static fn($f) => $f['severity'] === 'high' && $older($f)));
-    $highDup = count(array_filter($open, static fn($f) => $f['severity'] === 'high' && $older($f) && in_array($f['code'], ['phone_reused', 'email_reused', 'cnic_reused', 'file_reused'], true)));
+    $highDup = count(array_filter($open, static fn($f) => $f['severity'] === 'high' && $older($f) && in_array($f['code'], ['phone_reused', 'email_reused', 'cnic_reused', 'card_cnic_reused', 'file_reused'], true)));
     $serious = array_filter($open, static function ($f) {
         $cls = AV_FLAGS[$f['code']][1] ?? 'review';
         return $f['severity'] !== 'low' || $cls === 'document';

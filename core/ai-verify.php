@@ -65,6 +65,9 @@ const AV_FLAGS = [
     'name_mismatch' => ['Name on the document does not match the form', 'review', true],
     'dob_mismatch' => ['Date of birth on the document differs from the form', 'review', true],
     'ocr_unreadable' => ['Document text could not be read', 'document', true],
+    'father_mismatch' => ['Father\'s name on the CNIC does not match the form', 'review', true],
+    'card_dates' => ['Dates on the CNIC card do not make sense', 'review', true],
+    'card_cnic_reused' => ['The CNIC card belongs to another account', 'duplicate', false],
 ];
 
 const AV_SEVERITY_ORDER = ['high' => 3, 'medium' => 2, 'low' => 1];
@@ -468,6 +471,10 @@ function av_run(int $checkId, bool $network): ?array
             q('INSERT INTO av_flags (check_id, code, severity, reason, related_type, related_id, file_id, fingerprint) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
                 $checkId, $f['code'], $f['sev'], mb_substr($f['reason'], 0, 500), $f['rt'], $f['rid'], $f['fileId'], $fp,
             ]);
+            // a CNIC already registered on another account: tell the admins right away, not only when the status changes
+            if (in_array($f['code'], ['cnic_reused', 'card_cnic_reused'], true) && $f['sev'] === 'high') {
+                fr_notify_city_admins($s['city_id'] ? (int)$s['city_id'] : null, 'Same CNIC already registered', ucfirst($type) . ' #' . (int)$s['id'] . ': ' . mb_substr($f['reason'], 0, 180), 'admin/ai-verification.php?id=' . $checkId);
+            }
             // the other account was checked before this one existed: check it again so it sees the link too
             if ($f['rt'] && $f['rid']) {
                 q('UPDATE av_checks SET needs_run = 1 WHERE subject_type = ? AND subject_id = ? AND needs_run = 0', [$f['rt'], $f['rid']]);
@@ -1011,15 +1018,21 @@ function av_compare_text(array $s, array $f, string $text, string $formCnic, cal
             $add('name_mismatch', 'medium', $label . ': only ' . (int)round($share * 100) . '% of the name on the form was found in the document text. Spelling (e.g. Muhammad / Mohammad) can cause this.', null, null, $fid);
         }
     }
+    // the printed CNIC card: father's name, issue / expiry dates, and whose card it is
+    if (in_array($f['doc_type'], ['cnic_front', 'cnic_back'], true)) {
+        av_check_card(av_cnic_fields($text), $s, $f, $add);
+    }
     // date of birth on the CNIC
     if ($f['doc_type'] === 'cnic_front' && !empty($s['dob'])) {
-        $dob = av_date_near($text, 'birth');
+        $dob = av_cnic_fields($text)['dob'] ?? av_date_near($text, 'birth');
         if ($dob && $dob !== $s['dob']) {
             $add('dob_mismatch', 'medium', $label . ': date of birth on the card is ' . date('d.m.Y', strtotime($dob)) . ', the form says ' . date('d.m.Y', strtotime($s['dob'])) . '.', null, null, $fid);
         }
     }
     // expiry
-    $exp = av_date_near($text, 'expir|valid\s*(till|until|upto|up to)');
+    $exp = in_array($f['doc_type'], ['cnic_front', 'cnic_back'], true)
+        ? (av_cnic_fields($text)['expiry'] ?? null)
+        : av_date_near($text, 'expir|valid\s*(till|until|upto|up to)');
     if ($exp && $exp < date('Y-m-d')) {
         $add('doc_expired', 'medium', $label . ': expiry date read as ' . date('d.m.Y', strtotime($exp)) . ', which has passed.', null, null, $fid);
     }
@@ -1222,4 +1235,125 @@ function av_user_todo(array $check): array
         }
     }
     return array_values(array_unique($out));
+}
+
+// ---------------------------------------------------------------------- CNIC card reader (Pakistan NADRA card)
+/**
+ * Reads the printed details from the OCR text of a Pakistani CNIC / Smart NIC: identity number, name, father's (or
+ * husband's) name, gender, date of birth, date of issue and date of expiry. A value the text does not show is null.
+ * Only the printed card is read. This is not a NADRA lookup: NADRA has no public check, only Verisys for registered
+ * organisations, which a reviewer records separately.
+ */
+function av_cnic_fields(string $text): array
+{
+    $out = ['number' => null, 'name' => null, 'father' => null, 'gender' => null, 'dob' => null, 'issue' => null, 'expiry' => null];
+    if (preg_match('/\b(\d{5})\s?[-–]?\s?(\d{7})\s?[-–]?\s?(\d)\b/u', $text, $m)) {
+        $out['number'] = $m[1] . $m[2] . $m[3];
+    }
+    $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', $text)), static fn($l) => $l !== ''));
+    $isLabel = static fn(string $l): bool => (bool)preg_match('/^(name|father|husband|gender|country|identity|date|holder|signature|pakistan|islamic|national|republic)/i', $l);
+    $valueAfter = static function (string $labelRe) use ($lines, $isLabel): ?string {
+        foreach ($lines as $i => $l) {
+            if (!preg_match('/^(?:' . $labelRe . ')\b\s*[:\-]?\s*(?<rest>.*)$/iu', $l, $m)) {
+                continue;
+            }
+            $rest = trim($m['rest']);
+            if ($rest !== '' && preg_match('/\p{L}{2,}/u', $rest) && !$isLabel($rest)) {
+                return $rest;
+            }
+            for ($j = $i + 1; $j <= $i + 2 && isset($lines[$j]); $j++) {
+                if (!$isLabel($lines[$j]) && preg_match('/^[\p{L} .\'-]{3,60}$/u', $lines[$j])) {
+                    return $lines[$j];
+                }
+            }
+        }
+        return null;
+    };
+    $out['name'] = $valueAfter('name');
+    $out['father'] = $valueAfter('(?:father|husband)(?:\'?s)?\s*name');
+    if (preg_match('/\bgender\b\W*\b(M|F|X|male|female)\b/i', $text, $m)) {
+        $out['gender'] = strtoupper($m[1][0]);
+    }
+    $out['dob'] = av_date_near($text, 'birth|\bdob\b');
+    $out['issue'] = av_date_near($text, 'issue');
+    $out['expiry'] = av_date_near($text, 'expir');
+    // labels printed in a row above the dates ("Date of Birth  Date of Issue  Date of Expiry"): three dates in order
+    $dates = array_values(array_unique(av_all_dates($text)));
+    if (count($dates) === 3 && (!$out['dob'] || !$out['issue'] || !$out['expiry'] || count(array_unique([$out['dob'], $out['issue'], $out['expiry']])) < 3)) {
+        sort($dates);
+        [$out['dob'], $out['issue'], $out['expiry']] = $dates;
+    }
+    return $out;
+}
+
+/** True when the card's name has at least half of the form's name words (Muhammad / Mohammad spelling aside). */
+function av_names_match(?string $card, ?string $form): ?bool
+{
+    if (!$card || !$form) {
+        return null;
+    }
+    $share = av_name_found($form, $card);
+    return $share === null ? null : $share >= 0.5;
+}
+
+/** Card details vs the form. Rows: [label, card value, form value, match|mismatch|none|ok|bad]. */
+function av_cnic_compare(array $c, array $s): array
+{
+    $formCnic = preg_replace('/\D/', '', (string)($s['cnic'] ?? ''));
+    $fmt = static fn(?string $d): ?string => $d ? date('d.m.Y', strtotime($d)) : null;
+    $nic = static fn(?string $n): ?string => $n && strlen($n) === 13 ? substr($n, 0, 5) . '-' . substr($n, 5, 7) . '-' . substr($n, 12) : $n;
+    $state = static fn($ok): string => $ok === null ? 'none' : ($ok ? 'match' : 'mismatch');
+    $rows = [];
+    $rows[] = ['CNIC number', $nic($c['number']), $nic($formCnic ?: null), $state($c['number'] && $formCnic !== '' ? $c['number'] === $formCnic : null)];
+    $rows[] = ['Name', $c['name'], $s['name'] ?? null, $state(av_names_match($c['name'], $s['name'] ?? null))];
+    $rows[] = ['Father / husband name', $c['father'], $s['father_name'] ?? null, $state(av_names_match($c['father'], $s['father_name'] ?? null))];
+    $rows[] = ['Date of birth', $fmt($c['dob']), $fmt($s['dob'] ?? null), $state($c['dob'] && !empty($s['dob']) ? $c['dob'] === $s['dob'] : null)];
+    $issueOk = $c['issue'] ? ($c['issue'] <= date('Y-m-d') && (!$c['dob'] || $c['issue'] > $c['dob']) && (!$c['expiry'] || $c['expiry'] > $c['issue'])) : null;
+    $rows[] = ['Date of issue', $fmt($c['issue']), null, $issueOk === null ? 'none' : ($issueOk ? 'ok' : 'bad')];
+    $rows[] = ['Date of expiry', $fmt($c['expiry']), null, $c['expiry'] ? ($c['expiry'] >= date('Y-m-d') ? 'ok' : 'bad') : 'none'];
+    return $rows;
+}
+
+/** True when the card's number, name and date of birth were all read and all match the form. */
+function av_card_matches(array $c, array $s): bool
+{
+    $formCnic = preg_replace('/\D/', '', (string)($s['cnic'] ?? ''));
+    return $c['number'] && $c['number'] === $formCnic && $c['dob'] && $c['dob'] === ($s['dob'] ?? '') && av_names_match($c['name'], $s['name'] ?? null) === true;
+}
+
+/** Flags from the printed card: father's name, impossible dates, and a card that belongs to another account. */
+function av_check_card(array $c, array $s, array $f, callable $add): void
+{
+    $label = av_doc_label($f['doc_type']);
+    $fid = (int)$f['id'];
+    if ($f['doc_type'] === 'cnic_front' && av_names_match($c['father'], $s['father_name'] ?? null) === false) {
+        $add('father_mismatch', 'medium', $label . ': father\'s / husband\'s name on the card reads "' . mb_substr((string)$c['father'], 0, 60) . '", the form says "' . mb_substr((string)$s['father_name'], 0, 60) . '".', null, null, $fid);
+    }
+    $bad = [];
+    if ($c['issue'] && $c['issue'] > date('Y-m-d')) {
+        $bad[] = 'the issue date ' . date('d.m.Y', strtotime($c['issue'])) . ' is in the future';
+    }
+    if ($c['issue'] && $c['dob'] && $c['issue'] <= $c['dob']) {
+        $bad[] = 'the issue date is before the date of birth';
+    }
+    if ($c['issue'] && $c['expiry'] && $c['expiry'] <= $c['issue']) {
+        $bad[] = 'the expiry date is not after the issue date';
+    }
+    if ($bad) {
+        $add('card_dates', 'medium', $label . ': ' . implode(', ', $bad) . '. The card may be misread or altered.', null, null, $fid);
+    }
+    // someone uploaded a card whose number is registered to a different account
+    $formCnic = preg_replace('/\D/', '', (string)($s['cnic'] ?? ''));
+    if ($c['number'] && $c['number'] !== $formCnic) {
+        $others = [];
+        foreach (q('SELECT id FROM technicians WHERE cnic = ? AND id <> ?', [$c['number'], $s['id']])->fetchAll(PDO::FETCH_COLUMN) as $oid) {
+            $others[(int)$oid] = true;
+        }
+        foreach (q("SELECT subject_id FROM av_identity WHERE kind = 'cnic' AND value_hash = ? AND subject_type = 'technician' AND subject_id <> ?", [av_hash('cnic', $c['number']), $s['id']])->fetchAll(PDO::FETCH_COLUMN) as $oid) {
+            $others[(int)$oid] = true;
+        }
+        foreach (array_keys($others) as $oid) {
+            $add('card_cnic_reused', 'high', $label . ': the CNIC number printed on the uploaded card is registered to technician account #' . $oid . ', not to this account.', 'technician', $oid, $fid);
+        }
+    }
 }

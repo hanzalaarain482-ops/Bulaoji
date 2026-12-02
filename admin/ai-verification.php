@@ -209,6 +209,28 @@ if ($id) {
           <?php endif; ?>
         </div>
       </div>
+      <?php
+      // CNIC card read by OCR (front side): the printed details next to the form
+      $cardFront = $isTech ? q_one("SELECT id, ocr_enc FROM av_files WHERE subject_type = 'technician' AND subject_id = ? AND doc_type = 'cnic_front' AND ocr_status = 'done' ORDER BY id DESC LIMIT 1", [$check['subject_id']]) : null;
+      $cardText = $cardFront ? av_decrypt($cardFront['ocr_enc']) : null;
+      if ($cardText !== null && $s):
+        $card = av_cnic_fields($cardText);
+        $cardRows = av_cnic_compare($card, $s);
+        $cardDup = array_filter($openFlags, static fn($f) => in_array($f['code'], ['cnic_reused', 'card_cnic_reused'], true));
+      ?>
+      <div class="bjv-why"><p class="bjv-label">CNIC card vs form</p>
+        <div class="overflow-x-auto"><table class="tbl text-sm"><tr><th>Detail</th><th>On the card</th><th>On the form</th><th></th></tr>
+        <?php foreach ($cardRows as [$lab, $cv, $fv, $st]): ?>
+          <tr><td class="font-bold"><?= e($lab) ?></td><td class="font-mono"><?= $cv !== null && $cv !== '' ? e($cv) : '—' ?></td><td class="font-mono"><?= $fv !== null && $fv !== '' ? e($fv) : '—' ?></td>
+          <td class="whitespace-nowrap"><?= ['match' => '<span class="font-bold text-emerald-700">✓ same</span>', 'ok' => '<span class="font-bold text-emerald-700">✓ valid</span>', 'mismatch' => '<span class="font-bold text-rose-700">✗ different</span>', 'bad' => '<span class="font-bold text-rose-700">✗ not valid</span>'][$st] ?? '<span class="text-slate-400">not read</span>' ?></td></tr>
+        <?php endforeach; ?>
+        </table></div>
+        <?php if (av_card_matches($card, $s) && !$cardDup): ?><p class="mt-2 font-bold text-emerald-700"><i class="fa-solid fa-circle-check"></i> Card matches the form (number, name and date of birth). This is a machine check of the printed card, not a NADRA verification.</p><?php endif; ?>
+        <?php if ($cardDup): ?><p class="mt-2 font-bold text-rose-700"><i class="fa-solid fa-bell"></i> This CNIC is already registered to another account. See the flags below.</p><?php endif; ?>
+      </div>
+      <?php elseif ($isTech): ?>
+      <div class="bjv-why"><p class="bjv-label">CNIC card vs form</p><p class="text-sm text-slate-600"><?= e(['no_key' => 'Not read: the OCR key is not set up yet (Settings).', 'no_consent' => 'Not read: the technician did not allow automatic reading.', 'error' => 'Reading failed. Press Re-verify.'][$check['ocr_status']] ?? 'The CNIC front has not been read yet.') ?></p></div>
+      <?php endif; ?>
       <?php if ($v['why']): ?>
       <div class="bjv-why"><p class="bjv-label">Why</p><ul><?php foreach (array_slice($v['why'], 0, 5) as $w): ?><li><?= e($w) ?></li><?php endforeach; ?></ul></div>
       <?php endif; ?>
